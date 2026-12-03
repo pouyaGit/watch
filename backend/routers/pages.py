@@ -1,8 +1,6 @@
 """HTML pages. Console pages render Jinja templates; legacy list pages keep their paths."""
 import html
-import json
 from datetime import datetime, timedelta
-from pathlib import Path
 from urllib.parse import urlencode
 
 from bson import ObjectId
@@ -32,38 +30,6 @@ FINDING_COLORS = {
     "critical": "#ff4d4f", "high": "#f85149", "medium": "#d29922",
     "low": "#58a6ff", "info": "#8b949e", "unknown": "#8b949e",
 }
-
-BUGHUNT_METRICS = Path("/opt/watch/reports/bug-hunters/metrics.json")
-
-
-def _bughunt_metrics():
-    defaults = {
-        "status": "unknown",
-        "tasks_started": 0,
-        "tasks_completed_with_evidence": 0,
-        "running_hunters": 0,
-        "blocked_tasks": 0,
-        "candidate_findings": 0,
-        "confirmed_findings": 0,
-        "last_real_hunting_activity": None,
-        "last_real_hunting_task": None,
-        "anonymous_hunting_available": None,
-        "usable_authenticated_sessions": 0,
-        "single_account_discovery_ready": [],
-        "two_account_comparison_ready": [],
-        "observed_owned_resources": 0,
-        "qualified_hypotheses": {},
-        "readiness": {},
-        "metrics_available": False,
-    }
-    try:
-        payload = json.loads(BUGHUNT_METRICS.read_text(encoding="utf-8"))
-        if not isinstance(payload, dict):
-            return defaults
-        return {**defaults, **payload, "metrics_available": True}
-    except (OSError, ValueError, TypeError):
-        return defaults
-
 
 def _esc(value):
     return html.escape(str(value or ""))
@@ -169,7 +135,7 @@ def dashboard(request: Request):
     return _page(request, "dashboard.html", "dashboard", kpis=kpis, fresh=fresh, cards=cards,
                  tasks=_task_menu(), global_running=_running_runs(target=None),
                  events=_event_rows(recent_events(limit=8)), bf_providers=BF_PROVIDERS,
-                 findings=findings, bughunt=_bughunt_metrics())
+                 findings=findings)
 
 
 @router.get("/ui/program/{name}", response_class=HTMLResponse)

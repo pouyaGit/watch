@@ -19,50 +19,6 @@
   {% endfor %}
 </div>
 
-<h2 style="color:var(--orange);margin-top:22px;">Bug Hunters — real activity</h2>
-<div class="kpis">
-  <div class="kpi"><div class="v">{{ bughunt.tasks_started }}</div><div class="l">Hunting Tasks Started — 24h</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.tasks_completed_with_evidence }}</div><div class="l">Hunting Tasks Completed — 24h</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.running_hunters }}</div><div class="l">Running Hunters</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.blocked_tasks }}</div><div class="l">Blocked Tasks</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.candidate_findings }}</div><div class="l">Candidate Findings</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.confirmed_findings }}</div><div class="l">Confirmed Findings</div></div>
-</div>
-<div class="flash {% if bughunt.status == 'hunting_active' %}ok{% else %}err{% endif %}" style="display:flex;gap:18px;flex-wrap:wrap;">
-  <span>Hunting status: <strong>{{ bughunt.status }}</strong></span>
-  <span>Last real activity: {{ bughunt.last_real_hunting_activity or 'none' }}</span>
-  {% if bughunt.last_real_hunting_task %}<span class="mono">{{ bughunt.last_real_hunting_task }}</span>{% endif %}
-  {% if not bughunt.metrics_available %}<span>Metrics unavailable — service health is not evidence of Hunting.</span>{% endif %}
-</div>
-
-<h2 style="color:var(--orange);margin-top:22px;">Hunt readiness (live, independent lanes)</h2>
-<div class="kpis">
-  <div class="kpi"><div class="v">{{ 'YES' if bughunt.anonymous_hunting_available else 'NO' }}</div><div class="l">Anonymous Hunting</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.usable_authenticated_sessions }}</div><div class="l">Usable Auth Sessions</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.single_account_discovery_ready|length }}</div><div class="l">Single-Account Discovery Ready</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.two_account_comparison_ready|length }}</div><div class="l">Two-Account Comparison Ready</div></div>
-  <div class="kpi"><div class="v">{{ bughunt.observed_owned_resources }}</div><div class="l">Observed Owned Resources</div></div>
-  <div class="kpi"><div class="v">{{ (bughunt.qualified_hypotheses or {}).get('total', 0) }}</div><div class="l">Qualified IDOR/Logic Hypotheses</div></div>
-</div>
-{% if bughunt.readiness and bughunt.readiness.programs %}
-<div class="flash" style="display:block;">
-  {% for name, row in bughunt.readiness.programs.items() %}
-  <div class="mono" style="margin:4px 0;">
-    <strong>{{ name }}</strong> — level {{ row.level }};
-    anonymous {{ 'ready' if row.anonymous_ready else 'blocked' }};
-    sessions {{ row.usable_sessions }};
-    single {{ 'ready' if row.single_ready else 'blocked' }};
-    two {{ 'ready' if row.two_ready else 'blocked' }};
-    owned resources {{ row.owned_resources }};
-    last hunter {{ (row.last_actual_hunter_execution or {}).get('task_id') or 'none' }}
-    {% for lane, reason in (row.blocked_lanes or {}).items() if reason %}
-      <span class="muted"> [{{ lane }}: {{ reason }}]</span>
-    {% endfor %}
-  </div>
-  {% endfor %}
-</div>
-{% endif %}
-
 <div class="flash ok" style="display:flex;gap:18px;flex-wrap:wrap;">
   <span>Fresh (24h): {{ fresh.subdomains }} subdomains</span>
   <a href="/ui/http/fresh">{{ fresh.http }} new HTTP services &rarr;</a>
