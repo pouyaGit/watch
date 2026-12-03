@@ -13,7 +13,7 @@ Environment="PATH=/opt/watch/venv/bin:/usr/local/go/bin:/root/go/bin:/usr/local/
 Environment=PYTHONUNBUFFERED=1
 # Parallel x8 jobs, at most one in flight per host. Kept low to avoid hammering targets.
 Environment=PARAM_WORKERS=3
-ExecStart=/opt/watch/venv/bin/python3 /opt/watch/crawl/watch_param_discovery.py --max-minutes 240
+ExecStart=/opt/watch/venv/bin/python3 /opt/watch/crawl/watch_param_discovery.py --max-minutes 240 --limit 1000
 # Each run stops submitting new endpoints after 240 min and exits; systemd restarts it
 # after RestartSec. With nothing pending the run exits right away, so the long
 # RestartSec prevents a tight restart loop.

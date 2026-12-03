@@ -32,6 +32,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from config import config
 # مسیر import رو با ساختار واقعی پروژه‌ت هماهنگ کن (database/db.py یا db.py)
 from database.db import Http, bulk_store_crawl_results
+from utils.recon import scope_index
 
 OUT_DIR = Path("/opt/watch/crawl/output")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -84,22 +85,38 @@ def get_host(url):
     """هاست رو بدون پورت برمی‌گردونه (katana بعضی‌وقتا :443/:80 رو صریح توی URL می‌ذاره،
     و اگه با split ساده جدا کنیم پورت می‌چسبه به هاست و program_name resolve نمی‌شه)."""
     try:
-        return (urlparse(url).hostname or "").lower()
+        return (urlparse(url).hostname or "").lower().rstrip(".")
     except Exception:
         return ""
 
 
-def group_by_root_domain(urls):
-    """گروه‌بندی ساده بر اساس دو لیبل آخر (برای دامنه‌هایی مثل .co.uk دقیق نیست،
-    ولی برای هدف فعلی -- تفکیک برنامه‌ها از هم -- کافیه)."""
+def scope_root_of(host, scope_idx):
+    """گروه‌بندی بر اساس همان scope اعلام‌شده‌ی برنامه که host داخل آن است.
+
+    جایگزین دو-لیبل-آخر ساده: آن heuristic برای public suffixهای چندلیبلی
+    (gv.at, co.uk, ...) غلط است و مثلاً www.wien.gv.at را به ریشه‌ی gv.at
+    جمع می‌کند. این نسخه target-agnostic است و طولانی‌ترین scope منطبق را
+    برمی‌گرداند؛ اگر هیچ scopeی منطبق نبود به همان دو-لیبل-آخر برمی‌گردد."""
+    best = None
+    for scopes, _ooscopes in scope_idx.values():
+        for s in scopes:
+            s = s.lower()
+            if host == s or host.endswith("." + s):
+                if best is None or len(s) > len(best):
+                    best = s
+    if best:
+        return best
+    parts = host.split(".")
+    return ".".join(parts[-2:]) if len(parts) >= 2 else host
+
+
+def group_by_root_domain(urls, scope_idx):
     by_domain = defaultdict(list)
     for u in urls:
         host = get_host(u)
         if not host:
             continue
-        parts = host.split(".")
-        root = ".".join(parts[-2:]) if len(parts) >= 2 else host
-        by_domain[root].append(u)
+        by_domain[scope_root_of(host, scope_idx)].append(u)
     return dict(by_domain)
 
 
@@ -234,7 +251,7 @@ def main():
         log("No targets. Exit.")
         return
 
-    by_domain = group_by_root_domain(targets)
+    by_domain = group_by_root_domain(targets, scope_index())
     log(f"Grouped into {len(by_domain)} root domains: {list(by_domain.keys())}")
 
     domain_list = "\n".join(f"  - {d} ({len(u)} seeds)" for d, u in by_domain.items())

@@ -136,7 +136,7 @@ def get_unique_provider_subdomains(program_name, provider, page, limit):
             {"providers": {"$size": 1}},
         ],
     }
-    qs = Subdomains.objects(__raw__=raw_query).only("subdomain", "providers")
+    qs = Subdomains.objects(__raw__=raw_query).only("subdomain", "providers").order_by("-created_date")
     total = qs.count()
     rows = [(s.subdomain, s.providers) for s in paginate(qs, page, limit)]
     return rows, total

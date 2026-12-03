@@ -17,6 +17,7 @@ Usage:
   python3 scripts/watch_domxss_scan.py --program wien
 """
 import argparse
+import hashlib
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -31,6 +32,25 @@ from database.db import Urls, Http  # noqa: E402
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+
+
+def headers_for(url: str) -> dict[str, str]:
+    """Browser-shaped headers.
+
+    Dell's Akamai edge serves a 403 Access Denied page to a bare User-Agent
+    request and the Dell Identity sign-in HTML to some authenticated bundle
+    paths.  A UA alone therefore made the scanner read and "scan" HTML that was
+    never JavaScript — Dell MyAccount bundles silently produced zero findings.
+    The Referer is the asset's own origin, not a spoofed trusted page.
+    """
+    parts = url.split("/")
+    origin = "/".join(parts[:3]) if len(parts) >= 3 else url
+    return {"User-Agent": UA, "Accept": "*/*",
+            "Accept-Language": "en-US,en;q=0.9", "Referer": origin + "/",
+            "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "no-cors",
+            "Sec-Fetch-Dest": "script"}
+
+
 OUT = "/opt/watch/logs/xss"
 MAX_BYTES = 2_000_000
 PROX = 400  # a source this many chars before a sink = plausible flow
@@ -83,13 +103,25 @@ def js_urls(program, live):
 
 def scan(url):
     try:
-        r = requests.get(url, headers={"User-Agent": UA}, timeout=10, verify=False, stream=True)
+        r = requests.get(url, headers=headers_for(url), timeout=15,
+                         verify=False, stream=True)
         body = r.raw.read(MAX_BYTES, decode_content=True).decode("utf-8", "replace")
-    except Exception:
-        return []
+    except Exception as exc:
+        return {"url": url, "status": None, "error": str(exc)[:160], "hits": []}
+    ctype = (r.headers.get("content-type") or "").split(";")[0].strip().lower()
+    digest = hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()
+    # Only a 200 that really is JavaScript is a DOM-XSS asset.  A 403 Access
+    # Denied page or the DWA sign-in HTML is not source code; scanning it
+    # fabricates adjacency and hides the fact that the asset was never read.
+    html_like = "html" in ctype or body[:200].lstrip().lower().startswith(
+        ("<!doctype html", "<html"))
+    if r.status_code != 200 or html_like:
+        return {"url": url, "status": r.status_code, "content_type": ctype,
+                "bytes": len(body), "sha256": digest, "blocked": True, "hits": []}
     src_pos = [(m.start(), m.group(0)) for m in SOURCES.finditer(body)]
     if not src_pos:
-        return []
+        return {"url": url, "status": r.status_code, "content_type": ctype,
+                "bytes": len(body), "sha256": digest, "hits": []}
     hits = []
     for m in SINKS.finditer(body):
         s = m.start()
@@ -118,7 +150,8 @@ def scan(url):
         k = (h[1], h[2], h[3])
         if k not in seen:
             seen.add(k); out.append(h)
-    return out
+    return {"url": url, "status": r.status_code, "content_type": ctype,
+            "bytes": len(body), "sha256": digest, "hits": out}
 
 
 def main():
@@ -135,17 +168,27 @@ def main():
     print(f"[*] {args.program}: {len(live)} live hosts, scanning {len(urls)} live .js files", flush=True)
 
     buckets = {"HOT": [], "review": [], "redirect": [], "low": []}
+    assets, blocked, errors = [], [], []
     done = 0
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         for f in as_completed({ex.submit(scan, u): u for u in urls}):
             done += 1
-            for tier, url, sink, src, snip in f.result():
-                buckets[tier].append((url, sink, src, snip))
-                if tier == "HOT":
-                    print(f"[HOT] {url}\n      {src!r} -> {sink!r}\n      {snip!r}", flush=True)
+            res = f.result()
+            if res.get("error"):
+                errors.append(res)
+            elif res.get("blocked"):
+                blocked.append(res)
+            else:
+                assets.append({key: res.get(key) for key in
+                               ("url", "status", "content_type", "bytes", "sha256")})
+                for tier, url, sink, src, snip in res["hits"]:
+                    buckets[tier].append((url, sink, src, snip))
+                    if tier == "HOT":
+                        print(f"[HOT] {url}\n      {src!r} -> {sink!r}\n      {snip!r}", flush=True)
             if done % 200 == 0:
                 print(f"  [{done}/{len(urls)}] HOT={len(buckets['HOT'])} "
-                      f"review={len(buckets['review'])} redirect={len(buckets['redirect'])}", flush=True)
+                      f"review={len(buckets['review'])} redirect={len(buckets['redirect'])} "
+                      f"blocked={len(blocked)}", flush=True)
 
     import os
     os.makedirs(OUT, exist_ok=True)
@@ -158,11 +201,24 @@ def main():
         "low": "weak source -> navigation sink (mostly noise)",
     }
     with open(path, "w") as fh:
+        fh.write(f"# assets scanned as JavaScript: {len(assets)}\n")
+        for item in assets:
+            fh.write(f"#   {item['url']}  sha256={item['sha256']}  "
+                     f"bytes={item['bytes']}  ct={item['content_type']}\n")
+        fh.write(f"\n# NOT JavaScript (403/HTML sign-in/deny; not scanned): {len(blocked)}\n")
+        for item in blocked:
+            fh.write(f"#   {item['url']}  status={item['status']}  ct={item['content_type']}  "
+                     f"bytes={item.get('bytes')}\n")
+        if errors:
+            fh.write(f"\n# fetch errors: {len(errors)}\n")
+            for item in errors:
+                fh.write(f"#   {item['url']}  {item['error']}\n")
         for tier in ("HOT", "redirect", "review", "low"):
             fh.write(f"\n# {tier} — {labels[tier]}: {len(buckets[tier])}\n")
             for url, sink, src, snip in buckets[tier]:
                 fh.write(f"{url}\n  {src!r} -> {sink!r}\n  {snip!r}\n\n")
-    print(f"\n=== {args.program}: HOT={len(buckets['HOT'])} redirect={len(buckets['redirect'])} "
+    print(f"\n=== {args.program}: assets={len(assets)} blocked={len(blocked)} "
+          f"errors={len(errors)} HOT={len(buckets['HOT'])} redirect={len(buckets['redirect'])} "
           f"review={len(buckets['review'])} low={len(buckets['low'])} ===")
     print(f"wrote {path}")
     print("Confirm each HOT: read the function, verify the attacker source reaches the sink unsanitised,")

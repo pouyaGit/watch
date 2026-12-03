@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% set title = f.path or f.url %}
+{% block content %}
+<style>
+  .jsd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; padding: 2px 8px; border-left: 3px solid transparent; }
+  .jsd-add { background: rgba(63,185,80,.14); border-left-color: #3fb950; }
+  .jsd-del { background: rgba(248,81,73,.14); border-left-color: #f85149; }
+  .jsd-op { display: inline-block; width: 1.2em; color: var(--muted, #8b949e); }
+  .jsd-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border, #30363d); border-radius: 6px; }
+  .chip { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 6px; border: 1px solid var(--border, #30363d); border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12px; }
+</style>
+
+<div class="muted"><a href="/ui/js">&larr; JS Monitor</a> · <a href="/ui/program/{{ f.program_name }}">{{ f.program_name }}</a></div>
+<h1 style="margin:6px 0 4px;color:var(--blue);font-size:1.25em;word-break:break-all;">{{ f.url }}</h1>
+<div class="muted" style="margin-bottom:12px;">
+  target <b>{{ f.program_name }}</b> · source {{ f.source }} ·
+  status {% if f.last_status == 'ok' %}ok{% else %}{{ f.last_status or 'pending' }}{% endif %}{% if f.last_http_status %} ({{ f.last_http_status }}){% endif %} ·
+  last checked {{ f.last_checked_at | fa_datetime if f.last_checked_at else 'never' }} ·
+  next check {{ f.next_check_at | fa_datetime }} ·
+  {{ f.change_count }} change{{ '' if f.change_count == 1 else 's' }} · {{ f.version_count }} version{{ '' if f.version_count == 1 else 's' }}
+  {% if f.last_error %}· <span title="{{ f.last_error }}">error: {{ f.last_error[:120] }}</span>{% endif %}
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+  <form method="post" action="/ui/js/{{ f.id }}/toggle"><button class="btn" type="submit">{{ 'Disable' if f.enabled else 'Enable' }} monitoring</button></form>
+  {% if versions %}<a class="btn" href="/ui/js/version/{{ versions[0].id }}/raw" target="_blank" rel="noopener">Latest raw JS</a>{% endif %}
+  <form method="post" action="/ui/js/{{ f.id }}/delete" onsubmit="return confirm('Stop watching this file and delete its stored versions?');">
+    <button class="btn danger" type="submit">Delete</button>
+  </form>
+</div>
+
+<h2 style="margin:10px 0 6px;color:var(--blue);font-size:1.05em;">Diff</h2>
+<form method="get" action="/ui/js/{{ f.id }}" style="margin-bottom:8px;">
+  <label>from
+    <select name="a" class="btn">
+      {% for v in versions %}<option value="{{ v.id }}" {% if v.id|string == old_id %}selected{% endif %}>{{ v.fetched_at | fa_datetime }} · {{ v.sha256[:10] }}{% if v.is_initial %} (initial){% endif %}</option>{% endfor %}
+    </select>
+  </label>
+  <label>to
+    <select name="b" class="btn">
+      {% for v in versions %}<option value="{{ v.id }}" {% if v.id|string == new_id %}selected{% endif %}>{{ v.fetched_at | fa_datetime }} · {{ v.sha256[:10] }}{% if v.is_initial %} (initial){% endif %}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="btn" type="submit">Compare</button>
+</form>
+
+{% if diff.note %}<div class="muted" style="margin-bottom:8px;">{{ diff.note }}</div>{% endif %}
+{% if diff.new %}
+<div class="muted" style="margin-bottom:6px;">
+  +{{ diff.new.added_chars }} / -{{ diff.new.removed_chars }} chars in the newest change
+  {% if diff.truncated %} · diff truncated to the first changed sections{% endif %}
+</div>
+{% endif %}
+
+{% if diff.rows %}
+<div class="jsd-wrap">
+  {% for row in diff.rows %}
+  <div class="jsd {{ 'jsd-add' if row.op == '+' else 'jsd-del' }}"><span class="jsd-op">{{ row.op }}</span>{{ row.text }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if versions and versions[0] and diff.new and diff.new.id == versions[0].id|string %}
+<h2 style="margin:14px 0 6px;color:var(--blue);font-size:1.05em;">Newly introduced in the latest change</h2>
+{% if diff.new.added_endpoints %}
+<div style="margin-bottom:6px;"><b>Endpoints</b><br>{% for ep in diff.new.added_endpoints %}<span class="chip">{{ ep }}</span>{% endfor %}</div>
+{% endif %}
+{% if diff.new.added_hosts %}
+<div style="margin-bottom:6px;"><b>Hosts</b><br>{% for h in diff.new.added_hosts %}<span class="chip">{{ h }}</span>{% endfor %}</div>
+{% endif %}
+{% if not diff.new.added_endpoints and not diff.new.added_hosts %}<div class="muted">No new endpoints or hosts detected in the latest change.</div>{% endif %}
+{% endif %}
+
+<h2 style="margin:14px 0 6px;color:var(--blue);font-size:1.05em;">Versions</h2>
+{% if versions %}
+<table class="data">
+  <tr><th data-sort>Fetched</th><th>SHA-256</th><th>Size</th><th>Added / removed chars</th><th>New endpoints</th><th>New hosts</th><th>Raw</th></tr>
+  {% for v in versions %}
+  <tr>
+    <td class="mono">{{ v.fetched_at | fa_datetime }}{% if v.is_initial %} <span class="badge">initial</span>{% endif %}</td>
+    <td class="mono">{{ v.sha256[:16] }}…</td>
+    <td class="num">{{ v.size }}</td>
+    <td class="num">{% if v.is_initial %}—{% else %}+{{ v.added_chars }} / -{{ v.removed_chars }}{% endif %}</td>
+    <td class="mono">{{ v.added_endpoints | length }}</td>
+    <td class="mono">{{ v.added_hosts | length }}</td>
+    <td><a href="/ui/js/version/{{ v.id }}/raw" target="_blank" rel="noopener">raw</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<div class="muted">No versions stored yet. The file is fetched on the next monitor run.</div>{% endif %}
+{% endblock %}

@@ -36,6 +36,7 @@ htmlcov/
 
 # Virtual Environment
 venv/
+.venv/
 ENV/
 env/
 
@@ -106,3 +107,18 @@ dns-bruteforce/work/
 # the Subdomains/LiveSubdomains collections: hostnames and retry counters only,
 # never committed and never an input to anything but the next DNS run.
 ai_data/dns/
+# Local runtime config / secrets (relocated from /etc/bughunt; never committed)
+/config/*.env
+/config/*.token
+/config/*.key
+/config/gmail/
+
+# JS Monitor downloaded blobs (runtime recon artifacts, content-addressed)
+content/js_monitor/
+# Captured evidence (runtime)
+evidence/
+
+# Vendored vulnerable-app test targets (not core watch code)
+labs/
+# Hunt findings about real targets — NEVER publish to a public repo
+reports/

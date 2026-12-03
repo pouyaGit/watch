@@ -49,7 +49,7 @@ RULES = [
     ("private_key_block", "critical", re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----")),
     ("jwt", "medium", re.compile(r"\b(eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b")),
     ("generic_secret_assignment", "medium", re.compile(
-        r"(?i)(?:api[_-]?key|secret|access[_-]?token|auth[_-]?token|passwd|password)"
+        r"(?i)(?<![.\w])(?:api[_-]?key|secret|access[_-]?token|auth[_-]?token|passwd|password)"
         r"[\"']?\s*[:=]\s*[\"']([A-Za-z0-9_\-/+=]{20,})[\"']")),
 ]
 
@@ -64,6 +64,16 @@ def scan_text(text):
     hits = []
     for name, severity, pattern in RULES:
         for m in pattern.finditer(text):
+            # Skip matches that are inside string literals (code patterns, not secrets)
+            if name == "private_key_block":
+                prefix = text[max(0, m.start() - 2):m.start()]
+                if prefix.endswith('"') or prefix.endswith("'"):
+                    continue
+            # Skip generic_secret_assignment matches that are property access
+            if name == "generic_secret_assignment":
+                prefix = text[max(0, m.start() - 2):m.start()]
+                if prefix.endswith('.'):
+                    continue
             value = m.group(1) if m.re.groups else m.group(0)
             hits.append((name, severity, redact(value)))
             if len(hits) >= MAX_MATCHES_PER_FILE:

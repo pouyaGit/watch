@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set title = "Content Discovery" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--blue);">Content / Directory Discovery</h1>
+<div class="muted" style="margin-bottom:12px;">
+  ffuf path discovery on in-scope live hosts. <b>Seed-first</b> (known paths from crawl/gau/urlscan/js)
+  then a curated + raft-small wordlist; rate-capped, auto-calibrated, WAF hosts routed via proxy.
+  Found paths are fed back into Urls (source <code>ffuf</code>) so crawl/param/nuclei test them.
+  <b>{{ count }}</b> path{{ '' if count == 1 else 's' }}, <b>{{ sensitive_count }}</b> sensitive.
+  <br><span style="color:var(--amber,#c90);">⚠ This is the only ACTIVE lane — it sends real requests. Per-target &amp; on-demand only.</span>
+</div>
+
+{% if ok %}<div class="flash">{{ ok }}</div>{% endif %}
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+  <form method="get" action="/ui/content" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn">
+      <option value="">all targets</option>
+      {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <label style="margin-left:4px;"><input type="checkbox" name="sensitive" value="1" {% if sensitive %}checked{% endif %}> sensitive only</label>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <form method="post" action="/ui/content/scan" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn" required>
+      <option value="">pick a program…</option>
+      {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <label style="font-size:12px;"><input type="checkbox" name="no_raft" value="1"> conservative (no raft)</label>
+    <button class="btn" type="submit">Scan now</button>
+  </form>
+</div>
+
+{% if rows %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr>
+    <th>!</th><th>Status</th><th style="text-align:left;">Path</th>
+    <th>Size</th><th style="text-align:left;">Host</th><th style="text-align:left;">Redirect</th>
+  </tr></thead>
+  <tbody>
+  {% for f in rows %}<tr>
+    <td style="text-align:center;">{% if f.sensitive %}<span title="sensitive path" style="color:var(--amber,#c90);">⚠</span>{% endif %}</td>
+    <td style="text-align:center;"><span class="tag {{ 'err' if f.status in [200,401,403] else '' }}">{{ f.status }}</span></td>
+    <td><a href="{{ f.url }}" target="_blank" rel="noreferrer"><code>{{ f.path[:70] }}</code></a></td>
+    <td class="muted" style="text-align:right;">{{ f.length }}</td>
+    <td class="muted">{{ f.subdomain }}</td>
+    <td class="muted" style="font-size:12px;">{{ f.redirect[:50] }}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="muted">No paths yet. Pick a program and click <b>Scan now</b> (needs live hosts; runs for a few minutes).</div>{% endif %}
+{% endblock %}

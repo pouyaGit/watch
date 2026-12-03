@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set title = "ASN / Ranges" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--blue);">ASN / IP Ranges</h1>
+<div class="muted" style="margin-bottom:12px;">
+  IP ranges your targets' organisations own — the non-DNS attack surface, found passively
+  from live-host IPs via Cymru/RIPEstat (no scanning). <b>{{ owned_count }}</b> org-owned range{{ '' if owned_count == 1 else 's' }},
+  {{ cloud_count }} cloud/CDN range{{ '' if cloud_count == 1 else 's' }}.
+  <br><span style="color:var(--amber,#c90);">Note: probing these ranges (httpx/port-scan) is up to you — this lane only discovers them.</span>
+</div>
+
+{% if ok %}<div class="flash">{{ ok }}</div>{% endif %}
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+  <form method="get" action="/ui/asn" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn">
+      <option value="">all targets</option>
+      {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <label style="margin-left:4px;"><input type="checkbox" name="owned" value="1" {% if owned %}checked{% endif %}> org-owned only</label>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <form method="post" action="/ui/asn/scan" style="display:flex;gap:6px;align-items:center;">
+    <input type="hidden" name="program" value="{{ selected_program }}">
+    <button class="btn" type="submit">Scan now</button>
+  </form>
+</div>
+
+<h2 style="color:var(--blue);margin:14px 0 6px;">🏢 Org-owned ranges ({{ owned_count }})</h2>
+{% if owned_rows %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">CIDR</th><th style="text-align:left;">ASN</th><th style="text-align:left;">Org</th><th>CC</th><th style="text-align:left;">Seen via IP</th></tr></thead>
+  <tbody>
+  {% for r in owned_rows %}<tr>
+    <td><code>{{ r.prefix }}</code></td>
+    <td class="muted">AS{{ r.asn }}</td>
+    <td>{{ r.org_name[:50] }}</td>
+    <td style="text-align:center;">{{ r.country }}</td>
+    <td class="muted" style="font-size:12px;">{{ r.seed_ips|join(', ') }}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="muted">No org-owned ranges yet. Click <b>Scan now</b> (needs live hosts with resolved IPs).</div>{% endif %}
+
+{% if not owned %}
+<h2 style="color:var(--blue);margin:20px 0 6px;">☁️ Cloud / CDN ranges ({{ cloud_count }})</h2>
+{% if cloud_rows %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">CIDR</th><th style="text-align:left;">ASN</th><th style="text-align:left;">Provider</th><th style="text-align:left;">Seen via IP</th></tr></thead>
+  <tbody>{% for r in cloud_rows %}<tr>
+    <td><code>{{ r.prefix }}</code></td><td class="muted">AS{{ r.asn }}</td>
+    <td class="muted">{{ r.org_name[:50] }}</td>
+    <td class="muted" style="font-size:12px;">{{ r.seed_ips|join(', ') }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No cloud ranges recorded.</div>{% endif %}
+{% endif %}
+{% endblock %}

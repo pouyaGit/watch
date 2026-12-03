@@ -6,6 +6,64 @@ FastAPI dashboard, and weekly scheduling for the heavy jobs.
 
 ---
 
+## 0. Project structure
+
+Watch is a self-hosted recon pipeline: it discovers a program's attack surface
+(subdomains → live hosts → URLs/params → JS → findings), stores everything in
+MongoDB, and serves it through a FastAPI dashboard. Everything below is tracked
+in git; **runtime data and secrets are git-ignored** (see `.gitignore`).
+
+**Entrypoints & shared config**
+
+| Path | What it does |
+|------|--------------|
+| `api.py` | FastAPI dashboard + JSON API (port 5000). Thin: it only wires the routers in `backend/routers/`. Run by `watch-api.service`. |
+| `watch_heavy_worker.py` | The always-on, serialized "heavy" worker. Runs the expensive lanes (crawl, param, nuclei, dast, secret, js-monitor…) one at a time in rotation. Run by `watch-heavy.service`. |
+| `web_auth.py` | Dashboard login — argon2id password + signed-cookie sessions. |
+| `config.py` | Loads `.env` via python-dotenv; shared settings. |
+| `run-pipeline.sh`, `run-heavy-guarded.sh`, `pipeline_lib.sh` | Shell orchestration of the 12 h pipeline and the guarded heavy worker. |
+| `.env` *(git-ignored)* | Secrets: Telegram, dashboard creds, `WATCH_MONGO_URI`. |
+| `config/` *(git-ignored)* | Relocated runtime secrets: `proxy.env` (TorGuard SOCKS5 egress for WAF-blocked hosts) and `github.env` (token for the GitHub-recon lane). |
+| `requirements.txt`, `.env.example`, `resolvers.txt` | Python deps, env template, DNS resolver list. |
+
+**Recon stage modules** (each lane reads/writes MongoDB)
+
+| Dir | Role |
+|-----|------|
+| `enum/` | Subdomain enumeration — subfinder, assetfinder, crt.sh, certspotter, findomain, CT-stream. |
+| `ns/` | DNS resolve + bruteforce + permutation — puredns/massdns/dnsx, alterx (`dns_brute_common.py`). |
+| `http/` | Live-host probing with httpx → the `Http` collection (status, tech, title, favicon, IPs). |
+| `crawl/` | URL/endpoint discovery — `watch_crawl_all.py` (katana + gau + urlscan), `watch_crawl_fresh.py`, `watch_param_discovery.py` (x8 params), `watch_crawl_wildcard.py`. |
+| `nuclei/` | Nuclei scanning + custom `private_templates/*.yaml` + bounded redirect-candidate logic. |
+| `secret/` | Secret-scanning lane over discovered content. |
+| `content/` | Content/dir-discovery runner(s). *(Downloaded JS blobs under `content/js_monitor/` are runtime data, git-ignored.)* |
+
+**Dashboard, backend & the recon lanes it hosts**
+
+| Dir | Role |
+|-----|------|
+| `backend/` | The FastAPI app. `routers/` = HTTP routes (pages, targets, tasks, data_api, vault, **js_monitor, js_findings, github_recon, asn_recon, content_discovery**); plus `helpers.py`, `templating.py`, `search.py`, `task_runner.py`, `tasks_registry.py`. The new recon lanes live here as modules: `js_findings.py`, `github_recon.py`, `asn_recon.py`, `content_discovery.py`, `js_monitor.py`. |
+| `database/` | MongoDB layer — `db.py` (mongoengine models + connection, `bulk_upsert_urls`), `change_events.py`, `docker-compose.yml` (dockerized Mongo). |
+| `web/` | Dashboard UI — Jinja2 `templates/` + `static/`. |
+| `scripts/` | Lane runners & one-off tools — `js_extract_run.py`, `github_recon_run.py`, `asn_recon_run.py`, `content_discovery_run.py`, `proxied_recon_daily.py`, `watch_domxss_scan.py`, `watch_cname_sweep.py`, … |
+| `utils/` | Shared helpers (`common.py`, `dns_incremental.py`). |
+| `systemd/` | Unit / timer / slice templates for the services. |
+| `wordlists/` | Parameter + content wordlists consumed by discovery lanes. |
+| `specs/`, `programs/` | Design specs; program/scope definitions. |
+
+**Recon dashboard lanes** (nav links in the UI)
+
+- **JS Findings** (`/ui/js-findings`) — re-reads JS the monitor downloaded and extracts leaked secrets + high-signal endpoints (sensitive endpoints are fed back into `Urls` for testing). Auto-runs after each JS-monitor cycle.
+- **GitHub Recon** (`/ui/github`) — off-target GitHub code-dorking for leaked secrets/endpoints; signal-only filter (keeps the org's own repos + in-scope matches). On-demand; needs `config/github.env`.
+- **ASN / Ranges** (`/ui/asn`) — passive org-owned IP-range discovery from live-host IPs via Team Cymru + RIPEstat. Discovery only (no probing).
+- **Content Discovery** (`/ui/content`) — ffuf path discovery on live hosts; seed-first, rate-capped, catch-all-guarded; results feed back into `Urls`. On-demand (the only active lane).
+
+**Runtime data — git-ignored, never in the repo:** `crawl/output/` (large), `logs/`, `dns-bruteforce/work/`, `content/js_monitor/`, `ai_data/` runtime, `reports/` (hunt findings — kept private), `labs/` (vendored test targets), `evidence/`, `.venv/`.
+
+> The autonomous bug-hunting layer (OpenBot/bug-hunters) that used to sit on top of this pipeline was decommissioned; its code is archived on the `bug-hunters-archive` branch.
+
+---
+
 ## 1. Initial server prep
 
 ```bash
@@ -241,22 +299,57 @@ connect(
 
 ## 6. `.env`
 
+`.env` holds the runtime secrets. It is **git-ignored** — never commit it (see `.env.example` for the template).
+
 ```bash
 cat > .env << 'EOF'
 TELEGRAM_BOT_TOKEN=your_bot_token_here
 TELEGRAM_CHAT_ID=your_chat_id_here
 HTTPX_BIN=/root/go/bin/httpx
 WATCH_DIR=/opt/watch
-API_KEY=your_api_key_here
+# Dashboard auth (web_auth.py)
+DASHBOARD_USER=admin
+DASHBOARD_PASS_HASH=            # argon2id hash — generate below
+DASHBOARD_SECRET=              # openssl rand -hex 32  (signs session cookies)
+DASHBOARD_SESSION_TTL=43200
+# MongoDB (dockerized; see §5)
+WATCH_MONGO_URI=mongodb://<user>:<pass>@127.0.0.1:27017/watch?authSource=admin
 EOF
+chmod 600 .env
 ```
 
-Generate a strong `API_KEY`:
+Generate the dashboard password hash and session secret:
 ```bash
-openssl rand -hex 32
+python3 -c "from argon2 import PasswordHasher; print(PasswordHasher().hash('YOUR_PASSWORD'))"   # -> DASHBOARD_PASS_HASH
+openssl rand -hex 32                                                                             # -> DASHBOARD_SECRET
 ```
-This protects `api.py` (the dashboard/API) — without it, anyone who finds your server's IP
-can browse your entire recon (scope, subdomains, endpoints, discovered params).
+`web_auth.py` protects `api.py` (the dashboard/API) — without a configured login, anyone who
+finds your server's IP can browse your entire recon (scope, subdomains, endpoints, params).
+
+### `config/` — extra runtime secrets (git-ignored)
+
+Two lanes read their secrets from `config/` (kept out of git by the `/config/*.env` rule):
+
+```bash
+mkdir -p config && chmod 700 config
+# TorGuard SOCKS5 egress (used for WAF-blocked hosts by crawl / content-discovery)
+cat > config/proxy.env << 'EOF'
+HUNT_PROXY_HOST=...
+HUNT_PROXY_PORT=...
+HUNT_PROXY_USER=...
+HUNT_PROXY_PASS=...
+HUNT_PROXY_DOMAINS=example.com,other.tld   # only these hosts route through the proxy
+EOF
+# GitHub token for the GitHub-recon lane (classic token, public-repo read is enough)
+echo 'GITHUB_TOKEN=ghp_...' > config/github.env
+chmod 600 config/*.env
+```
+
+Both are optional: without `config/proxy.env` the proxy is simply skipped; without
+`config/github.env` the GitHub-Recon page shows a "no token" banner.
+
+> **Portability note:** because `config/*.env` and `.env` are git-ignored, they do **not**
+> travel with `git clone` — copy them to a new host by hand (correct behaviour for secrets).
 
 ---
 

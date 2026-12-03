@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% set title = "GitHub Recon" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--blue);">GitHub Recon</h1>
+<div class="muted" style="margin-bottom:12px;">
+  Leaked secrets &amp; endpoints in public GitHub repos (off-target — only GitHub is queried).
+  <b>Signal-only:</b> a hit is kept only if it is in the target's <b>own GitHub org</b>
+  (🏢 badge), or a secret/endpoint sits in a file that also names an in-scope domain.
+  Library/test/doc mentions and placeholder keys are dropped.
+  <b>{{ secret_count }}</b> secret{{ '' if secret_count == 1 else 's' }},
+  <b>{{ endpoint_count }}</b> endpoint{{ '' if endpoint_count == 1 else 's' }},
+  <b>{{ mention_count }}</b> org repo file{{ '' if mention_count == 1 else 's' }}.
+</div>
+
+{% if not has_token %}
+<div class="flash err">
+  No GitHub token configured. Add one to <code>/etc/bughunt/github.env</code> as
+  <code>GITHUB_TOKEN=ghp_...</code> (a free fine-grained token with public-repo read is enough), then click Scan.
+</div>
+{% endif %}
+{% if ok %}<div class="flash">{{ ok }}</div>{% endif %}
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+  <form method="get" action="/ui/github" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn">
+      <option value="">all targets</option>
+      {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <select name="kind" class="btn">
+      <option value="">all</option>
+      <option value="secret" {% if selected_kind=='secret' %}selected{% endif %}>secrets</option>
+      <option value="endpoint" {% if selected_kind=='endpoint' %}selected{% endif %}>endpoints</option>
+      <option value="mention" {% if selected_kind=='mention' %}selected{% endif %}>mentions</option>
+    </select>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <form method="post" action="/ui/github/scan" style="display:flex;gap:6px;align-items:center;">
+    <input type="hidden" name="program" value="{{ selected_program }}">
+    <button class="btn" type="submit" {% if not has_token %}disabled{% endif %}>Scan now</button>
+  </form>
+</div>
+
+{% if selected_kind in ['', 'secret'] %}
+<h2 style="color:var(--blue);margin:14px 0 6px;">🔑 Secrets ({{ secret_count }})</h2>
+{% if secrets %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Category</th><th>Conf</th><th>Src</th><th style="text-align:left;">Value</th><th style="text-align:left;">Repo / file</th></tr></thead>
+  <tbody>
+  {% for f in secrets %}<tr>
+    <td><b>{{ f.category }}</b></td>
+    <td style="text-align:center;"><span class="tag {{ 'err' if f.confidence=='high' else '' }}">{{ f.confidence }}</span></td>
+    <td style="text-align:center;">{% if f.org_owned %}<span title="target's own GitHub org">🏢</span>{% else %}<span class="muted" title="in-scope domain in same file">🔗</span>{% endif %}</td>
+    <td><code title="{{ f.value }}">{{ f.value_masked }}</code></td>
+    <td class="muted"><a href="{{ f.html_url }}" target="_blank" rel="noreferrer">{{ f.repo }}/{{ f.file_path[:50] }}</a></td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="muted">No secrets found in public repos.</div>{% endif %}
+{% endif %}
+
+{% if selected_kind in ['', 'endpoint'] %}
+<h2 style="color:var(--blue);margin:20px 0 6px;">🔗 Endpoints ({{ endpoint_count }})</h2>
+{% if endpoints %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th>Src</th><th style="text-align:left;">Value</th><th style="text-align:left;">Repo / file</th></tr></thead>
+  <tbody>{% for f in endpoints %}<tr>
+    <td style="text-align:center;">{% if f.org_owned %}<span title="target's own GitHub org">🏢</span>{% else %}<span class="muted" title="in-scope host">🔗</span>{% endif %}</td>
+    <td><code>{{ f.value[:80] }}</code></td>
+    <td class="muted"><a href="{{ f.html_url }}" target="_blank" rel="noreferrer">{{ f.repo }}/{{ f.file_path[:50] }}</a></td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No endpoints extracted.</div>{% endif %}
+{% endif %}
+
+{% if selected_kind in ['', 'mention'] %}
+<h2 style="color:var(--blue);margin:20px 0 6px;">🏢 Org-owned repo files ({{ mention_count }})</h2>
+<div class="muted" style="font-size:12px;margin-bottom:6px;">Files in GitHub repos owned by the target's own org — worth reviewing directly.</div>
+{% if mentions %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Domain</th><th style="text-align:left;">Repo / file</th><th style="text-align:left;">Query</th></tr></thead>
+  <tbody>{% for f in mentions %}<tr><td class="muted">{{ f.domain }}</td>
+    <td><a href="{{ f.html_url }}" target="_blank" rel="noreferrer">{{ f.repo }}/{{ f.file_path[:55] }}</a></td>
+    <td class="muted" style="font-size:12px;">{{ f.query }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No org-owned repo files yet.</div>{% endif %}
+{% endif %}
+{% endblock %}

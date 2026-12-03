@@ -33,6 +33,8 @@ EVENT_TYPES = {
     "new_http",
     "new_endpoint",
     "new_parameter",
+    "js_new_file",
+    "js_changed",
 }
 
 # Human-readable label + icon for each event type (UI badge text).
@@ -47,6 +49,8 @@ EVENT_LABELS = {
     "new_http":           ("New HTTP", "🌐"),
     "new_endpoint":       ("New endpoint", "🆕"),
     "new_parameter":      ("New parameter", "🆕"),
+    "js_new_file":        ("New JS file", "📜"),
+    "js_changed":         ("JS changed", "📝"),
 }
 
 

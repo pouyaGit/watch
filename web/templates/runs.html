@@ -88,7 +88,7 @@
       <td>{{ r.tool }}</td>
       <td>{{ r.scope|join(", ") if r.scope else (r.target or "all") }}</td>
       <td><span class="badge-status st-{{ r.status }}">{{ r.status }}</span></td>
-      <td class="mono">{{ r.started_at[:19].replace("T", " ") if r.started_at }}</td>
+      <td class="mono">{{ r.started_at | fa_datetime(true) }}</td>
       <td>{% if r.duration_seconds is not none %}{{ r.duration_seconds }}s{% endif %}</td>
       <td>{{ (r.max_minutes ~ "m") if r.max_minutes else "until stopped" }}</td>
       <td>

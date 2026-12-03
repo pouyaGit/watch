@@ -316,7 +316,7 @@ def takeover_pass(deadline, index, tmp):
     return found
 
 
-def _redirect_candidates(index, limit):
+def _redirect_candidates(index, limit, deadline=None):
     """Mine auth-flow endpoints carrying a redirect-style param from already
     crawled Urls/Endpoints. Returns [(program, full_url, [params])], deduped per
     in-scope host+path. No network -- pure DB read with a server-side filter."""
@@ -352,14 +352,27 @@ def _redirect_candidates(index, limit):
         hits.append((program, full, matched))
 
     q = {"params__in": name_variants}
-    for u in Urls.objects(**q).only("program_name", "url", "path", "params"):
-        consider(u.program_name, u.url, u.path, u.params)
-        if len(hits) >= limit:
-            return hits
-    for e in Endpoints.objects(**q).only("program_name", "example_url", "path", "params"):
-        consider(e.program_name, e.example_url or e.path, e.path, e.params)
-        if len(hits) >= limit:
-            break
+    # Millions of URLs can match a redirect parameter without matching an auth
+    # path. MongoEngine's normal iterator caches every hydrated document even
+    # when the candidate limit is never reached. Stream small batches instead;
+    # only the bounded, deduplicated candidates survive each iteration.
+    for model, url_field in ((Urls, "url"), (Endpoints, "example_url")):
+        rows = (model.objects(**q).only("program_name", url_field, "path", "params")
+                .no_cache().batch_size(128))
+        try:
+            for row in rows:
+                if deadline is not None and deadline.expired():
+                    return hits
+                url = getattr(row, url_field)
+                if url_field == "example_url":
+                    url = url or row.path
+                consider(row.program_name, url, row.path, row.params)
+                if len(hits) >= limit:
+                    return hits
+        finally:
+            # Also release the server cursor on an early return/time limit.
+            if rows._cursor_obj is not None:
+                rows._cursor_obj.close()
     return hits
 
 
@@ -372,7 +385,8 @@ def redirect_pass(deadline, index, tmp):
     if os.environ.get("NUCLEI_REDIRECT", "1") == "0":
         return 0
     limit = env_int("NUCLEI_REDIRECT_BATCH", 300)
-    candidates = _redirect_candidates(index, limit)
+    log("--- Redirect candidate discovery (streaming, batch=128)")
+    candidates = _redirect_candidates(index, limit, deadline)
     if not candidates:
         return 0
     log(f"--- Redirect pass: {len(candidates)} in-scope candidate endpoint(s)")

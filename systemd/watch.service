@@ -11,7 +11,8 @@ Environment="PATH=/opt/watch/venv/bin:/usr/local/go/bin:/root/go/bin:/usr/local/
 ExecStart=/usr/bin/flock -w 1800 /run/watch-pipeline.lock /opt/watch/run-pipeline.sh
 
 CPUQuota=200%
-MemoryMax=4G
+MemoryHigh=768M
+MemoryMax=1G
 Nice=10
 IOSchedulingClass=idle
 

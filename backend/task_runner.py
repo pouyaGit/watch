@@ -27,6 +27,7 @@ from backend.tasks_registry import (
     HEAVY_UNIT, PROJECT_ROOT, SYSTEM_UNITS, TASKS_REGISTRY, TOOL_TO_TASK, VENV_PYTHON, get_task,
 )
 from backend.targets import APEX_RE
+from backend.timefmt import fa_log_text
 from database.db import Http, LiveSubdomains, Programs, Subdomains
 
 LOG_DIR = os.path.join(PROJECT_ROOT, "logs", "tasks")
@@ -636,7 +637,7 @@ def _last_log_line(run):
     if real is None:
         return None
     lines = [line for line in _read_tail(real, 4096).splitlines() if line.strip()]
-    return lines[-1][:200] if lines else None
+    return fa_log_text(lines[-1][:200]) if lines else None
 
 
 def serialize_run(run) -> dict:

@@ -53,6 +53,7 @@ def run_search(raw, kind=None, page=1, limit=50):
         return kind in (None, name)
 
     def group(name, qs, to_row):
+        qs = qs.order_by("-created_date")
         total = qs.count()
         results[name] = {"total": total, "items": [to_row(x) for x in _page(qs, page, limit)] if kind == name else [to_row(x) for x in qs.limit(10)]}
 

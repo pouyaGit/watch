@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from backend import hermes_vault
 from backend.helpers import build_url, render_page
+from backend.timefmt import fa_datetime
 
 router = APIRouter()
 
@@ -64,7 +65,7 @@ def ui_vault(request: Request):
             f'<td data-label="Identifier">{ident_cell}</td>'
             f'<td data-label="Origin">{origin_cell}</td>'
             f'<td data-label="2FA">{otp}</td>'
-            f'<td class="ts" data-label="Created">{_esc(it.get("created_at"))}</td>'
+            f'<td class="ts" data-label="Created">{_esc(fa_datetime(it.get("created_at")))}</td>'
             f'<td data-label="Actions"><form method="post" action="/ui/vault/remove" '
             f'onsubmit="{confirm_js}" style="margin:0;">'
             f'<input type="hidden" name="item_id" value="{handle}">'

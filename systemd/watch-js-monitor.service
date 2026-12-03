@@ -1,0 +1,13 @@
+[Unit]
+Description=Watch JavaScript change monitor (fetch in-scope JS, record diffs)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/watch
+Environment="PATH=/opt/watch/venv/bin:/usr/local/bin:/usr/bin:/bin"
+# Bounds per run; the timer decides cadence. Per-file re-check interval is JS_MONITOR_INTERVAL_HOURS.
+Environment="JS_MONITOR_MAX_FETCH=300" "JS_MONITOR_INTERVAL_HOURS=6" "JS_MONITOR_MAX_PER_PROGRAM=300"
+TimeoutStartSec=45min
+ExecStart=/opt/watch/venv/bin/python3 /opt/watch/scripts/js_monitor_run.py

@@ -10,6 +10,7 @@ services:
     volumes:
       - watchtower-data:/data/db
     restart: unless-stopped
+    command: ["mongod", "--auth", "--bind_ip_all", "--wiredTigerCacheSizeGB", "1.5"]
 
 volumes:
   watchtower-data:

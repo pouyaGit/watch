@@ -331,7 +331,8 @@ def export_wordlists():
     saved = []
     for prog in programs:
         params = set()
-        for ep in Endpoints.objects(program_name=prog).only("params"):
+        for ep in (Endpoints.objects(program_name=prog).only("params")
+                   .no_cache().batch_size(128)):
             params.update(
                 p for p in (ep.params or [])
                 if isinstance(p, str) and p

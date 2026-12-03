@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from backend.helpers import PAGE_CSS
-from backend.routers import data_api, pages, targets, tasks, vault
+from backend.routers import asn_recon, content_discovery, data_api, github_recon, js_findings, js_monitor, pages, targets, tasks, vault
 from backend.tasks_registry import PROJECT_ROOT
 from web_auth import AuthMiddleware, SECRET, SESSION_TTL, register_auth_routes
 
@@ -24,6 +24,11 @@ app.include_router(targets.router)
 app.include_router(tasks.router)
 app.include_router(data_api.router)
 app.include_router(vault.router)
+app.include_router(js_monitor.router)
+app.include_router(js_findings.router)
+app.include_router(github_recon.router)
+app.include_router(asn_recon.router)
+app.include_router(content_discovery.router)
 
 
 if __name__ == "__main__":

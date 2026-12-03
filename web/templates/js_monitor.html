@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% set title = "JS Monitor" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--blue);">JS Monitor</h1>
+<div class="muted" style="margin-bottom:12px;">
+  Tracks in-scope JavaScript files over time and records what changed between fetches.
+  {{ total }} file{{ '' if total == 1 else 's' }}{% if program %} for {{ program }}{% endif %}.
+</div>
+
+{% if ok %}<div class="flash">{{ ok }}</div>{% endif %}
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+
+<form method="get" action="/ui/js" style="margin-bottom:12px;">
+  <select name="program" class="btn" aria-label="Filter by target">
+    <option value="">all targets</option>
+    {% for p in programs %}<option value="{{ p }}" {% if program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+  <label style="margin-left:8px;"><input type="checkbox" name="changed" value="1" {% if changed %}checked{% endif %}> changed only</label>
+  <button class="btn" type="submit">Filter</button>
+</form>
+
+<div class="form-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
+  <form method="post" action="/ui/js/add" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn" required aria-label="Target">
+      {% for p in programs %}<option value="{{ p }}" {% if program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <input type="url" name="url" required placeholder="https://app.example.com/static/main.js" style="min-width:360px;" aria-label="JS URL to watch">
+    <button class="btn" type="submit">Watch URL</button>
+  </form>
+  {% if program %}
+  <form method="post" action="/ui/js/scan">
+    <input type="hidden" name="program" value="{{ program }}">
+    <button class="btn primary" type="submit" title="Re-check every enabled file of this target now">Scan {{ program }} now</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if files %}
+<table class="data">
+  <tr>
+    <th data-sort>Target</th><th>Host</th><th>File</th><th>Status</th>
+    <th data-sort>Last checked</th><th data-sort>Last changed</th>
+    <th>Versions</th><th>Changes</th><th>Source</th>
+  </tr>
+  {% for f in files %}
+  <tr>
+    <td>{{ f.program_name }}</td>
+    <td class="mono">{{ f.host }}</td>
+    <td class="mono"><a href="/ui/js/{{ f.id }}">{{ f.path or f.url }}</a>{% if not f.enabled %} <span class="badge">disabled</span>{% endif %}</td>
+    <td>{% if f.last_status == 'ok' %}<span class="badge">ok</span>{% elif f.last_status %}<span class="badge" title="{{ f.last_error }}">{{ f.last_status }}{% if f.last_http_status %} {{ f.last_http_status }}{% endif %}</span>{% else %}<span class="muted">pending</span>{% endif %}</td>
+    <td class="mono">{{ f.last_checked_at | fa_datetime }}</td>
+    <td class="mono">{{ f.last_changed_at | fa_datetime if f.last_changed_at else '—' }}</td>
+    <td class="num">{{ f.version_count }}</td>
+    <td class="num">{{ f.change_count }}</td>
+    <td class="muted">{{ f.source }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="muted">No JS files watched yet{% if program %} for {{ program }}{% endif %}. The monitor discovers in-scope JS from the crawl on its next run, or you can add a URL above.</div>
+{% endif %}
+
+<h2 style="margin:24px 0 8px;color:var(--blue);font-size:1.1em;">Recent JS changes</h2>
+{% if events %}
+<table class="data">
+  <tr><th data-sort>Time</th><th data-sort>Target</th><th>Host</th><th>Event</th><th>Detail</th></tr>
+  {% for e in events %}
+  <tr>
+    <td class="mono">{{ e.time | fa_datetime }}</td>
+    <td>{{ e.program }}</td>
+    <td class="mono">{{ e.host }}</td>
+    <td>{{ e.label }}</td>
+    <td class="mono">{{ e.detail }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<div class="muted">No JS change events yet.</div>{% endif %}
+{% endblock %}

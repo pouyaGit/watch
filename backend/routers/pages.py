@@ -1,6 +1,8 @@
 """HTML pages. Console pages render Jinja templates; legacy list pages keep their paths."""
 import html
+import json
 from datetime import datetime, timedelta
+from pathlib import Path
 from urllib.parse import urlencode
 
 from bson import ObjectId
@@ -17,6 +19,7 @@ from backend.search import SearchError, run_search
 from backend.task_runner import ACTIVE_STATUSES, list_runs, read_log_tail, reconcile, serialize_run
 from backend.tasks_registry import TASKS_REGISTRY, TOOL_TO_TASK
 from backend.templating import templates
+from backend.timefmt import fa_datetime, fa_log_text
 from database.change_events import event_label, recent_events
 from database.db import (
     DnsBruteStatus, Endpoints, Finding, Http, LiveSubdomains, Programs, Subdomains, Urls,
@@ -29,6 +32,37 @@ FINDING_COLORS = {
     "critical": "#ff4d4f", "high": "#f85149", "medium": "#d29922",
     "low": "#58a6ff", "info": "#8b949e", "unknown": "#8b949e",
 }
+
+BUGHUNT_METRICS = Path("/opt/watch/reports/bug-hunters/metrics.json")
+
+
+def _bughunt_metrics():
+    defaults = {
+        "status": "unknown",
+        "tasks_started": 0,
+        "tasks_completed_with_evidence": 0,
+        "running_hunters": 0,
+        "blocked_tasks": 0,
+        "candidate_findings": 0,
+        "confirmed_findings": 0,
+        "last_real_hunting_activity": None,
+        "last_real_hunting_task": None,
+        "anonymous_hunting_available": None,
+        "usable_authenticated_sessions": 0,
+        "single_account_discovery_ready": [],
+        "two_account_comparison_ready": [],
+        "observed_owned_resources": 0,
+        "qualified_hypotheses": {},
+        "readiness": {},
+        "metrics_available": False,
+    }
+    try:
+        payload = json.loads(BUGHUNT_METRICS.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            return defaults
+        return {**defaults, **payload, "metrics_available": True}
+    except (OSError, ValueError, TypeError):
+        return defaults
 
 
 def _esc(value):
@@ -81,7 +115,7 @@ def _providers(program_name):
 
 def _event_rows(events):
     return [{
-        "time": e.created_date.strftime("%Y-%m-%d %H:%M") if e.created_date else "",
+        "time": e.created_date,
         "program": e.program_name,
         "subdomain": e.subdomain or "",
         "label": event_label(e.event_type),
@@ -115,7 +149,7 @@ def dashboard(request: Request):
         "http": Http.objects(created_date__gte=cutoff).count(),
     }
     cards = []
-    for p in Programs.objects().order_by("program_name"):
+    for p in Programs.objects().order_by("-created_date"):
         name = p.program_name
         cards.append({
             "name": name,
@@ -135,7 +169,7 @@ def dashboard(request: Request):
     return _page(request, "dashboard.html", "dashboard", kpis=kpis, fresh=fresh, cards=cards,
                  tasks=_task_menu(), global_running=_running_runs(target=None),
                  events=_event_rows(recent_events(limit=8)), bf_providers=BF_PROVIDERS,
-                 findings=findings)
+                 findings=findings, bughunt=_bughunt_metrics())
 
 
 @router.get("/ui/program/{name}", response_class=HTMLResponse)
@@ -164,12 +198,12 @@ def ui_program(name: str, request: Request):
 @router.get("/ui/targets", response_class=HTMLResponse)
 def ui_targets(request: Request, ok: str = None, err: str = None):
     rows = []
-    for p in Programs.objects().order_by("program_name"):
+    for p in Programs.objects().order_by("-created_date"):
         rows.append({
             "name": p.program_name,
             "scopes": p.scopes,
             "ooscopes": p.ooscopes,
-            "created": p.created_date.strftime("%Y-%m-%d") if p.created_date else "",
+            "created": p.created_date,
             "subs": Subdomains.objects(program_name=p.program_name).count(),
             "http": Http.objects(program_name=p.program_name).count(),
         })
@@ -196,7 +230,7 @@ def ui_run_log(run_id: str, request: Request, tail: int = 400):
         raise HTTPException(status_code=404, detail="run not found")
     run = reconcile(run)
     lines = read_log_tail(run, lines=tail)
-    return _page(request, "run_log.html", "runs", run=serialize_run(run), lines="".join(lines),
+    return _page(request, "run_log.html", "runs", run=serialize_run(run), lines=fa_log_text("".join(lines)),
                  running=run.status in ("queued", "running", "paused"))
 
 
@@ -232,10 +266,34 @@ def ui_subdomains_unique(program_name: str, provider: str, page: int = 1, limit:
 
 @router.get("/ui/http/fresh", response_class=HTMLResponse)
 def ui_http_fresh(hours: int = 24, page: int = 1, limit: int = 100):
+    """Fresh HTTP services, strictly in-scope.
+
+    A row's host must still satisfy its claimed program's current scopes/
+    ooscopes. Without this filter, third-party hosts that katana discovered on
+    an in-scope page (e.g. CDNs, external trackers) were listed as if they
+    were new targets of that program.
+    """
+    from urllib.parse import urlparse
+    from utils.recon import scope_index, in_scope
     cutoff = datetime.now() - timedelta(hours=hours)
-    qs = Http.objects(created_date__gte=cutoff).only("url", "subdomain")
-    total = qs.count()
-    return html_url_list_page(f"Fresh HTTP ({hours}h)", list(paginate(qs, page, limit)),
+    rows = list(Http.objects(created_date__gte=cutoff)
+                .only("url", "subdomain", "program_name")
+                .order_by("-created_date"))
+    scope_idx = scope_index()
+    def _ok(row):
+        pn = getattr(row, "program_name", None) or ""
+        entry = scope_idx.get(pn)
+        if not entry:
+            return False
+        scopes, ooscopes = entry
+        host = ((urlparse(getattr(row, "url", "") or "").hostname) or "").lower()
+        return in_scope(host, scopes, ooscopes)
+    filtered = [r for r in rows if _ok(r)]
+    total = len(filtered)
+    page = max(page, 1)
+    start = (page - 1) * limit
+    items = filtered[start:start + limit]
+    return html_url_list_page(f"Fresh HTTP ({hours}h)", items,
                                page, limit, total, f"/ui/http/fresh?hours={hours}")
 
 
@@ -258,11 +316,12 @@ def ui_http_provider(program_name: str, provider: str, page: int = 1, limit: int
                     {"$eq": ["$subdomain", "$$sub"]},
                     {"$eq": ["$program_name", "$$prog"]},
                 ]}}},
-                {"$project": {"_id": 0, "url": 1, "subdomain": 1}},
+                {"$project": {"_id": 0, "url": 1, "subdomain": 1, "created_date": 1}},
             ],
             "as": "http_match",
         }},
         {"$unwind": "$http_match"},
+        {"$sort": {"http_match.created_date": -1}},
         {"$facet": {
             "total": [{"$count": "count"}],
             "items": [{"$skip": skip}, {"$limit": limit}],
@@ -289,7 +348,7 @@ def ui_http_provider(program_name: str, provider: str, page: int = 1, limit: int
 # ====================== صفحات HTML قابل مرور ======================
 @router.get("/ui/subdomains/program/{p_name}", response_class=HTMLResponse)
 def ui_subdomains(p_name: str, page: int = 1, limit: int = 100):
-    qs = Subdomains.objects(program_name=p_name).only("subdomain", "providers")
+    qs = Subdomains.objects(program_name=p_name).only("subdomain", "providers").order_by("-created_date")
     total = qs.count()
     rows = [(s.subdomain, s.providers) for s in paginate(qs, page, limit)]
     return html_subdomain_list_page(f"Subdomains — {p_name}", rows, page, limit, total, f"/ui/subdomains/program/{p_name}")
@@ -297,7 +356,7 @@ def ui_subdomains(p_name: str, page: int = 1, limit: int = 100):
 
 @router.get("/ui/lives/program/{p_name}", response_class=HTMLResponse)
 def ui_lives(p_name: str, page: int = 1, limit: int = 100):
-    qs = LiveSubdomains.objects(program_name=p_name).only("subdomain")
+    qs = LiveSubdomains.objects(program_name=p_name).only("subdomain").order_by("-created_date")
     total = qs.count()
     page_items = list(paginate(qs, page, limit))
     names = [s.subdomain for s in page_items]
@@ -312,7 +371,7 @@ def ui_lives(p_name: str, page: int = 1, limit: int = 100):
 
 @router.get("/ui/http/program/{p_name}", response_class=HTMLResponse)
 def ui_http(p_name: str, page: int = 1, limit: int = 100):
-    qs = Http.objects(program_name=p_name).only("url", "subdomain")
+    qs = Http.objects(program_name=p_name).only("url", "subdomain").order_by("-created_date")
     total = qs.count()
     return html_url_list_page(f"HTTP — {p_name}", list(paginate(qs, page, limit)),
                                page, limit, total, f"/ui/http/program/{p_name}")
@@ -320,7 +379,7 @@ def ui_http(p_name: str, page: int = 1, limit: int = 100):
 
 @router.get("/ui/http/tech/{program_name}/{tech}", response_class=HTMLResponse)
 def ui_http_tech(program_name: str, tech: str, page: int = 1, limit: int = 100):
-    qs = Http.objects(program_name=program_name, tech=tech).only("url", "subdomain")
+    qs = Http.objects(program_name=program_name, tech=tech).only("url", "subdomain").order_by("-created_date")
     total = qs.count()
     return html_url_list_page(f"{program_name} — Tech: {tech}", list(paginate(qs, page, limit)),
                                page, limit, total, f"/ui/http/tech/{program_name}/{tech}")
@@ -328,7 +387,7 @@ def ui_http_tech(program_name: str, tech: str, page: int = 1, limit: int = 100):
 
 @router.get("/ui/urls/program/{p_name}", response_class=HTMLResponse)
 def ui_urls(p_name: str, page: int = 1, limit: int = 200):
-    qs = Urls.objects(program_name=p_name).only("url")
+    qs = Urls.objects(program_name=p_name).only("url").order_by("-created_date")
     total = qs.count()
     items = [u.url for u in paginate(qs, page, limit)]
     return html_list_page(f"URLs — {p_name}", items, page, limit, total, f"/ui/urls/program/{p_name}")
@@ -336,7 +395,7 @@ def ui_urls(p_name: str, page: int = 1, limit: int = 200):
 
 @router.get("/ui/endpoints/program/{p_name}", response_class=HTMLResponse)
 def ui_endpoints(p_name: str, page: int = 1, limit: int = 100):
-    qs = Endpoints.objects(program_name=p_name).order_by("-hit_count")
+    qs = Endpoints.objects(program_name=p_name).order_by("-created_date")
     total = qs.count()
     lis = ""
     for e in paginate(qs, page, limit):
@@ -368,7 +427,7 @@ def ui_dns_bruteforce_status():
             return '<span class="note">never</span>'
         days_ago = (datetime.now() - dt).days
         stale = ' style="color:#f85149;"' if days_ago > 8 else ""
-        return f'<span{stale}>{dt.strftime("%b %d, %H:%M")} · {days_ago}d</span>'
+        return f'<span{stale}>{fa_datetime(dt)} · {days_ago}d</span>'
 
     rows = ""
     for s in statuses:
@@ -517,12 +576,14 @@ def ui_findings(program: str = None, severity: str = None, source: str = None,
         matched = f.matched or f.target or ""
         target = (f'<a href="{_esc(matched)}" target="_blank" rel="noopener noreferrer">{_esc(matched)}</a>'
                   if matched.startswith(("http://", "https://")) else _esc(matched))
-        first = f.first_seen.strftime("%b %d, %H:%M") if f.first_seen else ""
+        first = fa_datetime(f.first_seen)
+        name = (f'<a href="/ui/findings/detail?id={_esc(str(f.id))}">{_esc(f.name)}</a>'
+                if f.name else "")
         rows += (
             f'<tr><td data-label="Severity">{_severity_badge(f.severity)}</td>'
             f'<td data-label="Source">{_esc(f.source)}</td>'
             f'<td data-label="Program">{_esc(f.program_name)}</td>'
-            f'<td class="name" data-label="Name">{_esc(f.name)}</td>'
+            f'<td class="name" data-label="Name">{name}</td>'
             f'<td data-label="Target">{target}</td>'
             f'<td class="ts" data-label="First seen">{_esc(first)}</td>'
             f'<td data-label="Status">{_esc(f.status)}</td></tr>'
@@ -543,6 +604,7 @@ def ui_findings(program: str = None, severity: str = None, source: str = None,
         nav += f' | <a href="{_esc(link(page + 1))}">Next »</a>'
 
     programs = [p.program_name for p in Programs.objects().order_by("program_name")]
+    sources = sorted(set(Finding.objects().distinct("source")) | {"openBot"})
     home = build_url("/")
     redirect_url = build_url("/ui/findings/redirect")
     redirect_count = Finding.objects(source="redirect-param", status="open").count()
@@ -553,7 +615,7 @@ def ui_findings(program: str = None, severity: str = None, source: str = None,
     <form method="get" action="/ui/findings" class="note">
       <select name="program">{_options(programs, program, "All programs")}</select>
       <select name="severity">{_options(FINDING_SEVERITIES, severity, "Any severity")}</select>
-      <select name="source">{_options(("nuclei", "takeover", "secret"), source, "Any source")}</select>
+      <select name="source">{_options(sources, source, "Any source")}</select>
       <select name="status">{_options(("open", "triaged", "false_positive", "fixed"), status, "Any status")}</select>
       <button type="submit">Filter</button>
     </form>
@@ -568,6 +630,52 @@ def ui_findings(program: str = None, severity: str = None, source: str = None,
     <div class="pagenav">{nav}</div>
     """
     return HTMLResponse(render_page("Findings", body))
+
+
+@router.get("/ui/findings/detail", response_class=HTMLResponse)
+def ui_finding_detail(id: str):
+    """Read-only detail for one finding, reusing the existing page chrome."""
+    try:
+        oid = ObjectId(id)
+    except (InvalidId, TypeError):
+        raise HTTPException(status_code=404, detail="finding not found")
+    f = Finding.objects(id=oid).first()
+    if not f:
+        raise HTTPException(status_code=404, detail="finding not found")
+    matched = f.matched or f.target or ""
+    target = (f'<a href="{_esc(matched)}" target="_blank" rel="noopener noreferrer">{_esc(matched)}</a>'
+              if matched.startswith(("http://", "https://")) else _esc(matched))
+    extra = f.extra or {}
+    evidence = f.evidence_reference or "No evidence reference stored."
+    validator = extra.get("validator") or ""
+    rationale = extra.get("root_cause") or ""
+    back = build_url("/ui/findings?source=openBot")
+    body = f"""
+    <a href="{back}">← Back to Findings</a>
+    <h2>{_esc(f.title or f.name or "Finding")}</h2>
+    <p>{_severity_badge(f.severity)} <span class="note">source={_esc(f.source)} · status={_esc(f.status)}</span></p>
+    <div class="table-wrap"><table class="status">
+      <tbody>
+        <tr><th>Program</th><td>{_esc(f.program_name)}</td></tr>
+        <tr><th>Target</th><td>{target}</td></tr>
+        <tr><th>Vulnerability</th><td><code>{_esc(f.name)}</code></td></tr>
+        <tr><th>Affected endpoint</th><td><code>{_esc(f.affected_endpoint or f.matched or f.target)}</code></td></tr>
+        <tr><th>HTTP method</th><td>{_esc(f.http_method or "—")}</td></tr>
+        <tr><th>First seen</th><td>{_esc(fa_datetime(f.first_seen))}</td></tr>
+        <tr><th>Last seen</th><td>{_esc(fa_datetime(f.last_seen))}</td></tr>
+        <tr><th>Validation</th><td>{_esc(f.validation_status or "—")}</td></tr>
+        <tr><th>Agent</th><td>{_esc(f.agent_role or f.agent_id or "—")}</td></tr>
+        <tr><th>Task</th><td><code>{_esc(f.task_id or "—")}</code></td></tr>
+        <tr><th>Finding ID</th><td><code>{_esc(f.finding_id or "—")}</code></td></tr>
+        <tr><th>Validator</th><td>{_esc(validator or "—")}</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Description</h3><p>{_esc(f.description or "—")}</p>
+    <h3>Impact</h3><p>{_esc(f.impact or "—")}</p>
+    <h3>Reproduction steps</h3><pre>{_esc(f.reproduction_steps or "—")}</pre>
+    <h3>Evidence references</h3><pre>{_esc(evidence)}</pre>
+    """
+    return HTMLResponse(render_page("Finding", body))
 
 
 @router.get("/ui/findings/redirect", response_class=HTMLResponse)
@@ -591,7 +699,7 @@ def ui_redirect_candidates(program: str = None, status: str = "open",
         target = (f'<a href="{_esc(matched)}" target="_blank" rel="noopener noreferrer">{_esc(matched)}</a>'
                   if matched.startswith(("http://", "https://")) else _esc(matched))
         params = ", ".join((f.extra or {}).get("params", [])) or "—"
-        first = f.first_seen.strftime("%b %d, %H:%M") if f.first_seen else ""
+        first = fa_datetime(f.first_seen)
         rows += (
             f'<tr><td data-label="Program">{_esc(f.program_name)}</td>'
             f'<td data-label="Params"><code>{_esc(params)}</code></td>'

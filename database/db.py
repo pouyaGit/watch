@@ -68,6 +68,7 @@ class Subdomains(Document):
             {'fields': ['scope']},
             {'fields': ['providers']},
             {'fields': ['created_date']},
+            {'fields': ['program_name', '-created_date']},
         ]
     }
 
@@ -134,6 +135,7 @@ class Urls(Document):
         'indexes': [
             {'fields': ['program_name', 'url'], 'unique': True},
             {'fields': ['program_name', 'path']},
+            {'fields': ['program_name', '-created_date']},
             {'fields': ['last_update']},
         ]
     }
@@ -151,7 +153,7 @@ class Endpoints(Document):
     x8_last_checked    = DateTimeField()
     x8_failed_attempts = IntField(default=0)
     hit_count          = IntField(default=1)       # چندبار این path تو کرال دیده شده
-    created_date       = DateTimeField(default=datetime.now())
+    created_date       = DateTimeField(default=datetime.now)
     last_update        = DateTimeField(default=datetime.now())
 
     # Method/location provenance for every discovered parameter.
@@ -165,6 +167,7 @@ class Endpoints(Document):
         'indexes': [
             {'fields': ['program_name', 'subdomain', 'path'], 'unique': True},
             {'fields': ['x8_checked']},
+            {'fields': ['program_name', '-created_date']},
             {'fields': ['-hit_count']},
         ]
     }
@@ -224,7 +227,7 @@ class Finding(Document):
     program_name = StringField(required=True)
     scope        = StringField()
     target       = StringField(required=True)
-    source       = StringField(required=True)   # nuclei | takeover | secret | content
+    source       = StringField(required=True)   # nuclei | takeover | secret | content | openBot
     name         = StringField()
     severity     = StringField()
     matched      = StringField()
@@ -232,6 +235,20 @@ class Finding(Document):
     first_seen   = DateTimeField(default=datetime.now)
     last_seen    = DateTimeField(default=datetime.now)
     status       = StringField(default="open")  # open | triaged | false_positive | fixed
+    # OpenBot publication fields (optional for existing scanner rows).
+    title               = StringField()
+    description         = StringField()
+    affected_endpoint   = StringField()
+    http_method         = StringField()
+    evidence_reference  = StringField()
+    reproduction_steps  = StringField()
+    impact              = StringField()
+    validation_status   = StringField()
+    agent_id            = StringField()
+    agent_role          = StringField()
+    task_id             = StringField()
+    finding_id          = StringField()
+    dedupe_key          = StringField()
 
     meta = {
         'indexes': [
@@ -239,6 +256,8 @@ class Finding(Document):
             {'fields': ['source']},
             {'fields': ['-first_seen']},
             {'fields': ['target', 'name'], 'unique': True},
+            {'fields': ['dedupe_key'], 'unique': True, 'sparse': True,
+             'name': 'dedupe_key_unique_sparse'},
         ]
     }
 

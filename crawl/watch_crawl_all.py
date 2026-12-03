@@ -32,7 +32,7 @@ from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from config import config
@@ -57,8 +57,14 @@ BAD_EXT = re.compile(rf'\.(js|{NOISE_EXT_LIST})(\?|$)', re.I)
 # the target, but its results are scope-filtered and capped before they feed katana.
 GAU_ENABLED = env_flag("GAU_ENABLED", True)
 GAU_MAX_SEEDS = env_int("GAU_MAX_SEEDS", 20000)
+URLSCAN_MAX_SEEDS = env_int("URLSCAN_MAX_SEEDS", 4000)
 GAU_TIMEOUT = env_int("GAU_TIMEOUT", 300)
-GAU_PROVIDERS = os.getenv("GAU_PROVIDERS", "wayback,commoncrawl,otx,urlscan")
+# Default is `otx` only: on this box wayback (archive.org 429s the IP + every
+# TorGuard exit) and commoncrawl (index unreachable) fail, and a failing provider
+# hangs/zeros gau's whole run. otx is the one reachable provider. Override via
+# the GAU_PROVIDERS env (e.g. "otx,urlscan" once a urlscan key exists, or add
+# "wayback" if a residential egress becomes available).
+GAU_PROVIDERS = os.getenv("GAU_PROVIDERS", "otx")
 
 # ---------------- server-load tuning ----------------
 KATANA_DEPTH        = 3
@@ -105,7 +111,11 @@ def elapsed_minutes():
 
 def get_host(url):
     try:
-        return (urlparse(url).hostname or "").lower()
+        # Strip the FQDN trailing dot: urlparse preserves it ("www.indeed.com.")
+        # and that leaks into group_by_root_domain, producing bogus "com." roots
+        # and misleading Telegram queue lines. in_scope() already rstrips it, so
+        # normalizing here keeps the two paths consistent.
+        return (urlparse(url).hostname or "").lower().rstrip(".")
     except Exception:
         return ""
 
@@ -129,15 +139,41 @@ def get_all_targets(filter_arg=None):
         return []
 
 
-def group_by_root_domain(urls):
+def scope_root_of(host, scope_idx):
+    """The in-scope domain a host belongs to -- the declared scope entry that
+    puts it in scope -- used as the grouping key and the gau seed root.
+
+    Driven entirely by each program's own scopes, so it is target-agnostic and,
+    crucially, never collapses a host onto a multi-label public suffix. A naive
+    `host.split('.')[-2:]` turns www.wien.gv.at into the seed `gv.at` -- the
+    whole Austrian-government public suffix -- so gau then enumerates thousands
+    of out-of-scope hosts and burns the crawl budget. Grouping by the matched
+    scope instead yields the correct seed `wien.gv.at`. The longest matching
+    scope wins so a host covered by both `example.com` and a more specific
+    `api.example.com` seeds from the tighter root. Falls back to the two-label
+    heuristic only if nothing matches (shouldn't happen: callers scope-filter
+    first).
+    """
+    best = None
+    for scopes, _ooscopes in scope_idx.values():
+        for s in scopes:
+            s = s.lower()
+            if host == s or host.endswith("." + s):
+                if best is None or len(s) > len(best):
+                    best = s
+    if best:
+        return best
+    parts = host.split(".")
+    return ".".join(parts[-2:]) if len(parts) >= 2 else host
+
+
+def group_by_root_domain(urls, scope_idx):
     by_domain = defaultdict(list)
     for u in urls:
         host = get_host(u)
         if not host:
             continue
-        parts = host.split(".")
-        root = ".".join(parts[-2:]) if len(parts) >= 2 else host
-        by_domain[root].append(u)
+        by_domain[scope_root_of(host, scope_idx)].append(u)
     return dict(by_domain)
 
 
@@ -182,9 +218,15 @@ def gau_budget_s(max_minutes):
 
 
 def gau_seeds(domain, lookup, timeout_s):
+    # NOTE: `--fp` (gau "remove different parameters of the same endpoint")
+    # zeroed gau's entire output on this gau build (every crawlAll logged
+    # "gau: 0"); dropped. Provider set is narrowed via GAU_PROVIDERS env to the
+    # one provider reachable here (otx) — wayback is rate-limited/refused by
+    # archive.org for this box's IP, commoncrawl's index is unreachable, and a
+    # failing provider in the set hangs/zeros the whole run.
     argv = [
         "gau", "--subs", "--threads", "5", "--timeout", "20",
-        "--providers", GAU_PROVIDERS, "--fp",
+        "--providers", GAU_PROVIDERS,
         "--blacklist", NOISE_EXT_LIST.replace("|", ","),
         domain,
     ]
@@ -200,6 +242,68 @@ def gau_seeds(domain, lookup, timeout_s):
         kept.add(url)
     log(f"{domain}: gau rc={rc}, {len(kept)} in-scope archived URLs")
     return set(sorted(kept)[:GAU_MAX_SEEDS])
+
+
+def _urlscan_key():
+    """urlscan.io API key: env URLSCAN_API_KEY, else [urlscan].apikey in ~/.gau.toml."""
+    k = os.getenv("URLSCAN_API_KEY", "").strip()
+    if k:
+        return k
+    try:
+        txt = Path(os.path.expanduser("~/.gau.toml")).read_text()
+        m = re.search(r'apikey\s*=\s*"([^"]+)"', txt)
+        return m.group(1).strip() if m else ""
+    except Exception:
+        return ""
+
+
+def urlscan_seeds(domain, lookup, timeout_s):
+    """Archived URLs from the urlscan.io search API (direct — gau 2.2.4's urlscan
+    provider 400s on this build). This is the one archive source that still
+    reaches niche/gov domains here (wayback is 429'd for the box IP and every
+    proxy exit; OTX has no niche data). Paginated via search_after, in-scope +
+    noise filtered, bounded by time/cap. Empty when no API key is configured."""
+    key = _urlscan_key()
+    if not key or timeout_s < 10:
+        return set()
+    deadline = time.time() + timeout_s
+    kept, sa = set(), None
+    q = f"page.domain:{domain} OR domain:{domain}"
+    rc = "done"
+    for _page in range(60):
+        if time.time() > deadline or len(kept) >= URLSCAN_MAX_SEEDS:
+            rc = "capped"
+            break
+        url = ("https://urlscan.io/api/v1/search/?q=" + quote(q) + "&size=100"
+               + (f"&search_after={sa}" if sa else ""))
+        try:
+            r = requests.get(url, headers={"API-Key": key}, timeout=25)
+        except Exception as exc:
+            rc = f"err:{type(exc).__name__}"
+            break
+        if r.status_code != 200:
+            rc = f"http{r.status_code}"
+            break
+        try:
+            data = r.json()
+        except Exception:
+            rc = "badjson"
+            break
+        res = data.get("results") or []
+        for it in res:
+            u = (it.get("page") or {}).get("url") or ""
+            if not u.startswith("http") or NOISE_EXT.search(u):
+                continue
+            if lookup(get_host(u)) is None:
+                continue
+            kept.add(u)
+        sort = res[-1].get("sort") if res else None
+        if not res or not data.get("has_more") or not sort:
+            break
+        sa = ",".join(str(x) for x in sort)
+        time.sleep(1.5)
+    log(f"{domain}: urlscan {rc}, {len(kept)} in-scope archived URLs")
+    return set(sorted(kept)[:URLSCAN_MAX_SEEDS])
 
 
 def url_entry(url, program_name, source):
@@ -235,7 +339,11 @@ def run_katana(targets_file, out_file):
     log(f"$ {cmd}")
     try:
         # Python-level backstop a bit beyond the coreutil timeout.
-        subprocess.run(cmd, shell=True, timeout=KATANA_HARD_TIMEOUT + 30)
+        # Katana prints every crawled URL on stdout even with -silent; the
+        # authoritative result is the -o file.  Keep the URL stream out of
+        # pid-1/journal/syslog (it filled /var/log/syslog with tens of GB).
+        subprocess.run(cmd, shell=True, timeout=KATANA_HARD_TIMEOUT + 30,
+                       stdout=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         log(f"katana hard-timeout on {targets_file}")
 
@@ -286,8 +394,12 @@ def crawl_domain(domain, urls, scope_idx, gau_timeout_s):
     domain_dir.mkdir(parents=True, exist_ok=True)
 
     gau_set = gau_seeds(domain, lookup, gau_timeout_s) if gau_timeout_s >= 30 else set()
+    # urlscan (direct API) runs alongside gau: reaches niche/gov domains gau's
+    # reachable providers cannot. Shares the gau time budget.
+    urlscan_set = urlscan_seeds(domain, lookup, gau_timeout_s) if gau_timeout_s >= 10 else set()
+    archive_set = gau_set | urlscan_set
     seeds_file = domain_dir / "seeds.txt"
-    seeds_file.write_text("\n".join(sorted(set(urls) | gau_set)) + "\n")
+    seeds_file.write_text("\n".join(sorted(set(urls) | archive_set)) + "\n")
 
     katana_out = domain_dir / "katana.txt"
     crawled = set(run_katana(seeds_file, katana_out))
@@ -331,16 +443,21 @@ def crawl_domain(domain, urls, scope_idx, gau_timeout_s):
     # Routing them through bulk_store_crawl_results would turn archive noise into Endpoints.
     gau_only = gau_set - set(urls) - crawled - robots_urls
     gau_new = bulk_upsert_urls([url_entry(u, lookup(get_host(u)), "gau") for u in sorted(gau_only)])
+    # urlscan-only archived URLs (not seeds/katana/robots/gau) -> Urls, source=urlscan.
+    urlscan_only = urlscan_set - set(urls) - crawled - robots_urls - gau_only
+    urlscan_new = bulk_upsert_urls(
+        [url_entry(u, lookup(get_host(u)), "urlscan") for u in sorted(urlscan_only)])
     saved_new = bulk_store_crawl_results(entries)
 
     log(f"{domain}: total {len(all_urls)} URLs | {saved_new} new in DB | "
-        f"gau {len(gau_set)} in-scope, {len(gau_only)} gau-only, {gau_new} new Urls")
+        f"gau {len(gau_set)} in-scope ({gau_new} new) | "
+        f"urlscan {len(urlscan_set)} in-scope ({urlscan_new} new)")
     send_telegram_message(
         f"Result -- {domain} [crawlAll]\n"
-        f"Seeds: {len(urls)} | gau: {len(gau_set)} | Final: {len(all_urls)} | "
-        f"New in DB: {saved_new + gau_new}"
+        f"Seeds: {len(urls)} | gau: {len(gau_set)} | urlscan: {len(urlscan_set)} | "
+        f"Final: {len(all_urls)} | New in DB: {saved_new + gau_new + urlscan_new}"
     )
-    return len(all_urls) + len(gau_only), saved_new + gau_new
+    return len(all_urls) + len(gau_only) + len(urlscan_only), saved_new + gau_new + urlscan_new
 
 
 def main():
@@ -377,7 +494,7 @@ def main():
         log("No in-scope targets. Exit.")
         return
 
-    by_domain = group_by_root_domain(targets)
+    by_domain = group_by_root_domain(targets, scope_idx)
     ordered = order_by_least_recently_crawled(by_domain)
     log(f"{len(ordered)} root domains, ordered oldest-crawled-first")
     gau_ready = GAU_ENABLED and find_tool("gau") is not None

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% set title = "JS Findings" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--blue);">JS Findings</h1>
+<div class="muted" style="margin-bottom:12px;">
+  Secrets and high-signal endpoints extracted from monitored JavaScript (offline — no target contact).
+  <b>{{ secret_count }}</b> secret{{ '' if secret_count == 1 else 's' }},
+  <b>{{ endpoint_count }}</b> endpoint{{ '' if endpoint_count == 1 else 's' }}
+  {% if selected_program %} for {{ selected_program }}{% endif %}.
+</div>
+
+{% if ok %}<div class="flash">{{ ok }}</div>{% endif %}
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+  <form method="get" action="/ui/js-findings" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn" aria-label="Filter by target">
+      <option value="">all targets</option>
+      {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <select name="kind" class="btn" aria-label="Filter by kind">
+      <option value="">secrets + endpoints</option>
+      <option value="secret" {% if selected_kind == 'secret' %}selected{% endif %}>secrets only</option>
+      <option value="endpoint" {% if selected_kind == 'endpoint' %}selected{% endif %}>endpoints only</option>
+    </select>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <form method="post" action="/ui/js-findings/scan" style="display:flex;gap:6px;align-items:center;">
+    <input type="hidden" name="program" value="{{ selected_program }}">
+    <button class="btn" type="submit" title="Re-scan the stored JS for this filter">Scan now</button>
+  </form>
+</div>
+
+{% if selected_kind != 'endpoint' %}
+<h2 style="color:var(--blue);margin:14px 0 6px;">🔑 Secrets ({{ secret_count }})</h2>
+{% if secrets %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr>
+    <th style="text-align:left;">Category</th><th>Conf</th>
+    <th style="text-align:left;">Value (masked)</th><th style="text-align:left;">Host</th>
+    <th style="text-align:left;">JS file</th><th style="text-align:left;">Context</th><th>Seen</th>
+  </tr></thead>
+  <tbody>
+  {% for f in secrets %}
+    <tr>
+      <td><b>{{ f.category }}</b></td>
+      <td style="text-align:center;">
+        <span class="tag {{ 'err' if f.confidence=='high' else '' }}">{{ f.confidence }}</span>
+      </td>
+      <td><code title="{{ f.value }}">{{ f.value_masked }}</code></td>
+      <td class="muted">{{ f.host }}</td>
+      <td class="muted"><a href="{{ f.js_url }}" target="_blank" rel="noreferrer">{{ f.js_url[:60] }}</a></td>
+      <td class="muted" style="font-size:12px;max-width:340px;overflow:hidden;">{{ f.context }}</td>
+      <td class="muted" style="font-size:11px;">{{ f.occurrences }}×</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="muted">No secrets yet. Click <b>Scan now</b> (needs JS already fetched by the JS Monitor).</div>{% endif %}
+{% endif %}
+
+{% if selected_kind != 'secret' %}
+<h2 style="color:var(--blue);margin:20px 0 6px;">🔗 Endpoints ({{ endpoint_count }})</h2>
+{% if endpoints %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr>
+    <th style="text-align:left;">Category</th><th style="text-align:left;">Value</th>
+    <th style="text-align:left;">Host</th><th style="text-align:left;">JS file</th><th>Seen</th>
+  </tr></thead>
+  <tbody>
+  {% for f in endpoints %}
+    <tr>
+      <td>{{ f.category }}</td>
+      <td><code>{{ f.value[:90] }}</code></td>
+      <td class="muted">{{ f.host }}</td>
+      <td class="muted"><a href="{{ f.js_url }}" target="_blank" rel="noreferrer">{{ f.js_url[:50] }}</a></td>
+      <td class="muted" style="font-size:11px;">{{ f.occurrences }}×</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="muted">No endpoints yet.</div>{% endif %}
+{% endif %}
+{% endblock %}

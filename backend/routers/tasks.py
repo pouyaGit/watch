@@ -12,6 +12,7 @@ from backend.task_runner import (
     run_task, send_heavy_command, serialize_run, stop_task, LIVE_STATUSES,
 )
 from backend.tasks_registry import TASKS_REGISTRY, get_task
+from backend.timefmt import fa_log_text
 
 router = APIRouter()
 
@@ -93,7 +94,7 @@ def run_log(run_id: str, tail: int = 200):
     run = _find_run(run_id)
     if run is None:
         return PlainTextResponse("run not found", status_code=404)
-    return PlainTextResponse("".join(read_log_tail(run, lines=tail)))
+    return PlainTextResponse(fa_log_text("".join(read_log_tail(run, lines=tail))))
 
 
 @router.post("/api/tasks/runs/{run_id}/stop")

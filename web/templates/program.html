@@ -61,7 +61,7 @@
   {% for r in runs %}
   <tr><td>{{ r.task_id }}</td>
       <td><span class="badge-status st-{{ r.status }}">{{ r.status }}</span></td>
-      <td class="mono">{{ r.started_at }}</td><td>{{ r.exit_code if r.exit_code is not none else "" }}</td>
+      <td class="mono">{{ r.started_at | fa_datetime(true) }}</td><td>{{ r.exit_code if r.exit_code is not none else "" }}</td>
       <td><a href="/ui/runs/{{ r.id }}">log</a></td></tr>
   {% endfor %}
 </table>

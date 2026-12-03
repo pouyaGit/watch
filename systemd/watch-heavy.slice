@@ -7,9 +7,10 @@ CPUQuota=300%
 # Lower weight than the API and watch.service (default 100), so they win under contention.
 CPUWeight=50
 
-# Measured peak ~1.2 GB; leave headroom for nuclei/brute subprocesses.
-MemoryHigh=4G
-MemoryMax=5G
+# 12 GiB host: 1.5 GiB heavy + 1 GiB pipeline + 512 MiB param.
+# Streaming redirect discovery avoids the former multi-GiB Python cache.
+MemoryHigh=1G
+MemoryMax=1536M
 
 # Keep disk I/O low priority.
 IOWeight=20

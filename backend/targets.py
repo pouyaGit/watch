@@ -24,10 +24,45 @@ def split_list(raw) -> list:
     return [str(item).strip() for item in raw if str(item).strip()]
 
 
+def strip_wildcard(value: str) -> str:
+    """Reduce a wildcard scope to the bare domain it covers.
+
+    Scopes are stored bare because matching (in_scope / _host_matches) already
+    means "this domain AND all of its subdomains" -- so `*.pinterest.com`,
+    `.pinterest.com` and `pinterest.com` are the same scope. Bug-bounty programs
+    almost always express scope as a wildcard (`*.wien.gv.at`), so accept that
+    form on input and normalise it to the bare apex (`wien.gv.at`). Storing the
+    literal `*.` would break matching, since no host ever equals or ends with
+    `.*.wien.gv.at`.
+    """
+    value = value.strip().lower()
+    while value.startswith("*."):
+        value = value[2:]
+    return value.lstrip(".")
+
+
+def as_wildcard(value):
+    """Render a stored bare scope back in the wildcard form users enter it in.
+
+    A bare scope already means "the domain AND all its subdomains", so showing
+    `*.pinterest.com` is the honest display of what `pinterest.com` matches.
+    Inverse of strip_wildcard and round-trips cleanly: the edit form is
+    prefilled with `*.x`, which strip_wildcard turns back into `x` on submit.
+    Accepts a single value or a list (mapped element-wise) so it can be used as
+    a Jinja filter before `join`.
+    """
+    if isinstance(value, (list, tuple)):
+        return [as_wildcard(v) for v in value]
+    text = str(value).strip()
+    if not text:
+        return text
+    return text if text.startswith("*.") else "*." + text
+
+
 def normalize_apex_list(items, label: str) -> list:
     out, seen = [], set()
     for item in split_list(items):
-        value = item.lower()
+        value = strip_wildcard(item)
         if "://" in value or "/" in value or ":" in value or " " in value:
             raise ValidationError(f"{label} must be bare domains, not URLs or paths: {item!r}")
         if not APEX_RE.match(value):

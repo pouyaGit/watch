@@ -15,6 +15,19 @@
     });
   }
 
+  var faClock = new Intl.DateTimeFormat("en-u-ca-persian", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  });
+
+  function faNowText() {
+    var parts = {};
+    faClock.formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+    var text = parts.year + "/" + parts.month + "/" + parts.day + " " +
+      parts.hour + ":" + parts.minute + ":" + parts.second;
+    return text.replace(/[0-9]/g, function (d) { return String.fromCharCode(0x06F0 + Number(d)); });
+  }
+
   document.addEventListener("click", function (ev) {
     var t = ev.target;
 
@@ -249,7 +262,7 @@
       })
       .then(function (rows) {
         renderLive(rows);
-        liveUpdated.textContent = "updated " + new Date().toLocaleTimeString();
+        liveUpdated.textContent = "updated " + faNowText();
       })
       .catch(function (err) { liveUpdated.textContent = "refresh failed: " + err.message; });
   }
@@ -344,7 +357,7 @@
         var atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
         pre.textContent = body;
         if (atBottom) pre.scrollTop = pre.scrollHeight;
-        document.getElementById("log-state").textContent = "updated " + new Date().toLocaleTimeString();
+        document.getElementById("log-state").textContent = "updated " + faNowText();
       })
       .catch(function (err) { document.getElementById("log-state").textContent = err.message; });
   }

@@ -13,11 +13,11 @@
       <input id="new-name" type="text" name="program_name" required maxlength="64" pattern="[a-z0-9_\-]+">
     </div>
     <div class="form-row">
-      <label for="new-scopes">Scopes (bare domains, one per line or comma-separated)</label>
+      <label for="new-scopes">Scopes (e.g. *.pinterest.com — wildcard or bare; one per line or comma-separated)</label>
       <textarea id="new-scopes" name="scopes" rows="3" required></textarea>
     </div>
     <div class="form-row">
-      <label for="new-oos">Out of scope (optional, bare domains)</label>
+      <label for="new-oos">Out of scope (optional; e.g. *.ftp.infomaniak.com — wildcard or bare)</label>
       <textarea id="new-oos" name="ooscopes" rows="2"></textarea>
     </div>
     <button class="btn primary" type="submit">Add target</button>
@@ -29,16 +29,16 @@
   {% for r in rows %}
   <tr>
     <td><a href="/ui/program/{{ r.name }}">{{ r.name }}</a></td>
-    <td class="mono">{{ r.scopes | join(", ") }}{% if r.ooscopes %}<div class="muted">out: {{ r.ooscopes | join(", ") }}</div>{% endif %}</td>
+    <td class="mono">{{ r.scopes | wildcard | join(", ") }}{% if r.ooscopes %}<div class="muted">out: {{ r.ooscopes | wildcard | join(", ") }}</div>{% endif %}</td>
     <td>{{ r.subs }}</td>
     <td>{{ r.http }}</td>
-    <td class="mono">{{ r.created }}</td>
+    <td class="mono">{{ r.created | fa_date }}</td>
     <td style="min-width:260px;">
       <details>
         <summary>Edit scopes</summary>
         <form method="post" action="/api/targets/{{ r.name }}">
-          <div class="form-row"><textarea name="scopes" rows="3">{{ r.scopes | join("\n") }}</textarea></div>
-          <div class="form-row"><textarea name="ooscopes" rows="2" placeholder="out of scope">{{ r.ooscopes | join("\n") }}</textarea></div>
+          <div class="form-row"><textarea name="scopes" rows="3">{{ r.scopes | wildcard | join("\n") }}</textarea></div>
+          <div class="form-row"><textarea name="ooscopes" rows="2" placeholder="out of scope">{{ r.ooscopes | wildcard | join("\n") }}</textarea></div>
           <button class="btn" type="submit">Save</button>
         </form>
       </details>
