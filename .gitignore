@@ -122,3 +122,4 @@ evidence/
 labs/
 # Hunt findings about real targets — NEVER publish to a public repo
 reports/
+/venv
