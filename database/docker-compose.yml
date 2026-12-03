@@ -3,10 +3,14 @@ services:
     image: mongo:latest
     container_name: mongo
     ports:
-      - "27017:27017"
+      # bind to loopback only — the app connects via 127.0.0.1 (see WATCH_MONGO_URI)
+      - "127.0.0.1:27017:27017"
     environment:
-      MONGO_INITDB_ROOT_USERNAME: pouya
-      MONGO_INITDB_ROOT_PASSWORD: YourStrongPassword123
+      # credentials come from the environment, never hard-coded. Provide them when
+      # (re)creating the container, e.g. a database/.env file or:
+      #   MONGO_ROOT_USERNAME=... MONGO_ROOT_PASSWORD=... docker compose up -d
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?set MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD}
     volumes:
       - watchtower-data:/data/db
     restart: unless-stopped

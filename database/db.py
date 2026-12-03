@@ -4,7 +4,8 @@ from urllib.parse import urlparse, parse_qs
 from pymongo import UpdateOne
 from pymongo.errors import BulkWriteError
 import tldextract
-import config
+import os
+import config  # noqa: F401 — importing config runs load_dotenv(), populating WATCH_MONGO_URI
 import re
 from database.notifications import (
     notify_new_live_subdomain,
@@ -28,11 +29,12 @@ def get_domain_name(url):
     ext = tldextract.extract(url)
     return f"{ext.domain}.{ext.suffix}"
 
-# Connect to MongoDB
-# connect(db='watch', host='mongodb://127.0.0.1:27017/watch')
+# Connect to MongoDB. The full connection string (with credentials) lives in
+# WATCH_MONGO_URI in .env — never hard-coded here. The fallback is a
+# no-credential localhost URI so no secret is ever committed to the repo.
 connect(
     db='watch',
-    host='mongodb://pouya:YourStrongPassword123@127.0.0.1:27017/watch?authSource=admin'
+    host=os.getenv('WATCH_MONGO_URI', 'mongodb://127.0.0.1:27017/watch?authSource=admin'),
 )
 
 

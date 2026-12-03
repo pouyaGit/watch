@@ -241,46 +241,28 @@ Postgres somewhere yourself.)
 
 ## 5. MongoDB
 
+`database/docker-compose.yml` is committed and reads its root credentials from the
+environment (never hard-coded). Provide them once when creating the container:
+
 ```bash
-mkdir -p database
-
-cat > database/docker-compose.yml << 'EOF'
-services:
-  mongo:
-    image: mongo:latest
-    container_name: mongo
-    ports:
-      - "27017:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: pouya
-      MONGO_INITDB_ROOT_PASSWORD: YourStrongPassword123
-    volumes:
-      - watchtower-data:/data/db
-    restart: unless-stopped
-
-volumes:
-  watchtower-data:
-EOF
-
-cd database && docker compose up -d && cd ..
+cd database
+MONGO_ROOT_USERNAME=watch MONGO_ROOT_PASSWORD='<choose-a-strong-password>' \
+    docker compose up -d
+cd ..
 ```
 
-**Connection string for connecting from your laptop:**
-```
-mongodb://pouya:YourStrongPassword123@IP_SERVER:27017/
+The container binds to `127.0.0.1:27017` only (not exposed publicly). Then put the
+matching connection string in `/opt/watch/.env` — `database/db.py` reads it from
+`WATCH_MONGO_URI` (no credentials live in code):
+
+```bash
+# in .env
+WATCH_MONGO_URI=mongodb://watch:<the-same-password>@127.0.0.1:27017/watch?authSource=admin
 ```
 
-In `database/db.py`:
-```python
-# LOCAL
-# connect(db='watch', host='mongodb://127.0.0.1:27017/watch')
-
-# SERVER
-connect(
-    db='watch',
-    host='mongodb://pouya:YourStrongPassword123@127.0.0.1:27017/watch?authSource=admin'
-)
-```
+> **Rotating the password:** change it in the running container
+> (`db.changeUserPassword` via `mongosh`, or recreate the container), then update the
+> single `WATCH_MONGO_URI` line in `.env`. Nothing else references the password.
 
 ### Collections reference
 
