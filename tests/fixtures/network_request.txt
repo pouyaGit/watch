@@ -1,0 +1,6 @@
+SYNTHETIC_FIXTURE: offline only; no target request was sent
+TIMESTAMP: 2026-11-05T00:00:00Z
+OBSERVATION_ROLE: baseline
+REQUEST: POST https://fixture.test/api/check-host.php
+REQUEST_HEADERS: Content-Type: application/x-www-form-urlencoded
+REQUEST_BODY: r=123&host=example.com&order_id=fixture

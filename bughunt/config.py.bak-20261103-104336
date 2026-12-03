@@ -1,0 +1,135 @@
+"""Configuration for the Watch bug-hunter agent team.
+
+Secrets live in /etc/bughunt/*.env and are never written to reports, logs or
+agent prompts.  Agents (user ``openbot``) read the same file, but the database
+user it names has only ``read`` on ``watch`` and ``readWrite`` on ``bughunt``.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+ROOT = Path(os.environ.get("BUGHUNT_ROOT", "/opt/watch/bug-hunters"))
+REPORTS = Path(os.environ.get("BUGHUNT_REPORTS", "/opt/watch/reports/bug-hunters"))
+STATE = Path(os.environ.get("BUGHUNT_STATE", "/var/lib/bughunt"))
+ETC = Path(os.environ.get("BUGHUNT_ETC", "/etc/bughunt"))
+
+ENV_FILES = (
+    Path("/etc/bughunt/agent.env"),
+    Path("/etc/bughunt/service.env"),
+)
+
+DEFAULTS = {
+    "BUGHUNT_DB": "bughunt",
+    "WATCH_DB": "watch",
+    "BUGHUNT_MAX_RUNNING": "2",
+    "BUGHUNT_MAX_PER_PROGRAM": "1",
+    "BUGHUNT_TASK_TIMEOUT_MINUTES": "45",
+    "BUGHUNT_TASK_MAX_ATTEMPTS": "2",
+    "BUGHUNT_DISPATCH_PER_TICK": "2",
+    "BUGHUNT_AUTH_OVERFLOW": "1",
+    "BUGHUNT_DISPATCH_RECOVERY_SECONDS": "120",
+    # Artificial daily task caps are disabled. 0 means unlimited. Optional
+    # owner-set caps still work when given a positive value.
+    "BUGHUNT_MAX_TASKS_PER_DAY": "0",
+    "BUGHUNT_MAX_WORK_MINUTES_PER_DAY": "0",
+    "BUGHUNT_MAX_TASKS_PER_HOST_PER_DAY": "0",
+    "BUGHUNT_PROGRAM_DAILY_CAP_DEFAULT": "0",
+    "BUGHUNT_PROGRAM_DAILY_CAPS": "",
+    # Queue depth is a throughput target, not a daily budget. The scheduler
+    # refills it after every dispatch as long as valid hypotheses exist.
+    "BUGHUNT_READY_TARGET": "8",
+    "BUGHUNT_BATCH_MAX": "8",
+    "BUGHUNT_SESSION_VERIFY_BUDGET": "12",
+    "BUGHUNT_SCAN_WINDOW": "20000",
+    "BUGHUNT_PRIORITY_WEIGHTS":
+        "business_impact=25,existence=25,auth_context=20,testability=15,"
+        "freshness=10,coverage=5",
+    "BUGHUNT_RESEARCH_TASK_INTERVAL_HOURS": "6",
+    "BUGHUNT_BROKER_URL": "http://127.0.0.1:8787",
+    "BUGHUNT_BROKER_TOKEN_FILE": "/etc/bughunt/broker.token",
+    "BUGHUNT_VAULT_KEY_FILE": "/etc/bughunt/master.key",
+    "BUGHUNT_GMAIL_CREDENTIALS": "/etc/bughunt/gmail/credentials.json",
+    "BUGHUNT_GMAIL_TOKEN": "/etc/bughunt/gmail/token.json",
+    "BUGHUNT_GMAIL_ALLOWLIST": "",
+    "BUGHUNT_TIMEZONE": "Asia/Tehran",
+    "BUGHUNT_OWNER_AGENT": "WATCH_COORDINATOR",
+    # Authentication is fail-closed. These accounts are explicitly held until
+    # an operator reviews the current site/factor behavior; removing an entry
+    # is an intentional operational change, not something a scheduler may do.
+    "BUGHUNT_LOGIN_AUTOMATION_BLOCKED_ACCOUNTS":
+        "digicert:tester2,wien:pouyabehnia,wien:pouyatotti",
+    "BUGHUNT_LOGIN_FAILURE_BACKOFF_MINUTES": "360",
+    "BUGHUNT_LOGIN_BROWSER_BACKOFF_MINUTES": "5",
+    "BUGHUNT_LOGIN_MAX_RETRYABLE_FAILURES": "2",
+    # Per-account login quota.  The legacy 5/day value is migrated to 15 for
+    # existing accounts; an explicit per-account override still wins.
+    "BUGHUNT_LOGIN_MAX_DAILY_ATTEMPTS": "15",
+    "BUGHUNT_LOGIN_MAX_ATTEMPTS_PER_15M": "2",
+    "BUGHUNT_LOGIN_DAILY_WINDOW_HOURS": "24",
+}
+
+
+def _load_env_files() -> None:
+    for path in ENV_FILES:
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if key and key not in os.environ:
+                os.environ[key] = value.strip().strip('"').strip("'")
+
+
+_load_env_files()
+
+
+def get(key: str, default: str | None = None) -> str:
+    return os.environ.get(key, DEFAULTS.get(key, default) or "")
+
+
+def get_int(key: str, default: int = 0) -> int:
+    try:
+        return int(get(key, str(default)))
+    except ValueError:
+        return default
+
+
+def mongo_uri() -> str:
+    uri = os.environ.get("BUGHUNT_MONGO_URI", "").strip()
+    if not uri:
+        raise SystemExit(
+            "BUGHUNT_MONGO_URI is not configured (expected in /etc/bughunt/agent.env)"
+        )
+    return uri
+
+
+def mongo_db() -> str:
+    return get("BUGHUNT_DB", "bughunt")
+
+
+def watch_db() -> str:
+    return get("WATCH_DB", "watch")
+
+
+def ensure_dirs() -> None:
+    for path in (REPORTS, REPORTS / "deployment", REPORTS / "findings",
+                 REPORTS / "daily", REPORTS / "evidence", STATE,
+                 STATE / "profiles", STATE / "logs", STATE / "evidence"):
+        path.mkdir(parents=True, exist_ok=True)
+
+
+def redact(text: str) -> str:
+    """Remove anything that looks like a credential from a string."""
+    import re
+
+    text = re.sub(r"mongodb(\+srv)?://[^\s\"'`]+", "mongodb://<redacted>", text)
+    text = re.sub(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/-]{12,}", r"\1 <redacted>", text)
+    text = re.sub(r"(?i)(password|passwd|secret|token|api[_-]?key|otp|cookie)"
+                  r"\s*[:=]\s*[^\s,;]+", r"\1=<redacted>", text)
+    return text

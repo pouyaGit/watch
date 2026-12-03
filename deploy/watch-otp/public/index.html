@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Watch OTP retrieves email authentication codes for accounts controlled by its operator.">
+  <title>Watch OTP</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <nav aria-label="Main navigation"><a href="/" aria-current="page">Watch OTP</a><a href="/privacy">Privacy policy</a></nav>
+    <p class="eyebrow">Operator authentication utility</p>
+    <h1>Watch OTP</h1>
+    <p class="lead">Authentication codes for accounts you control.</p>
+    <p>Watch OTP is a private operational tool used by the Watch operator. It reads Gmail messages solely to retrieve one-time authentication codes for accounts controlled by the operator and supplies those codes to the corresponding login flow.</p>
+    <section>
+      <h2>How Gmail access is used</h2>
+      <p>The operator explicitly authorizes each mailbox through Google OAuth. Watch OTP requests Gmail read-only access, searches recent messages, and selects authentication codes using configured sender rules, subject hints, and the time of the login attempt.</p>
+      <p>The Gmail integration does not send, modify, delete, forward, or mark messages as read. Codes are passed to the authentication routine in memory; the OTP reader does not persist the codes in its audit database.</p>
+    </section>
+    <section>
+      <h2>About this website</h2>
+      <p>This public website explains the application and its data handling. It does not provide mailbox access, accept credentials or codes, or start a Google authorization flow.</p>
+      <p><a class="button" href="/privacy">Read the privacy policy <span aria-hidden="true">→</span></a></p>
+    </section>
+    <footer>Watch OTP · <a href="/privacy">Privacy policy</a></footer>
+  </main>
+</body>
+</html>

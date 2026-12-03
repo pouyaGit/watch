@@ -1,0 +1,30 @@
+[Unit]
+Description=Watch Authentication Broker (Playwright, encrypted sessions, Gmail OTP)
+After=network-online.target docker.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/watch/bug-hunters
+Environment=PYTHONUNBUFFERED=1
+Environment=BUGHUNT_OTP_WAIT_SECONDS=90
+Environment=NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/bughunt-fixture-ca.crt
+ExecStart=/opt/watch/bug-hunters/.venv/bin/uvicorn bughunt.broker:APP --host 127.0.0.1 --port 8787 --log-level info
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+MemoryMax=1500M
+TasksMax=256
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/var/lib/bughunt /opt/watch/reports /etc/bughunt/gmail
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

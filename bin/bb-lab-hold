@@ -1,0 +1,50 @@
+#!/bin/sh
+# Root-only stop/release administration for an isolated lab context.
+set -eu
+if [ "$(id -u)" != "0" ]; then
+    echo "bb-lab-hold: root only" >&2
+    exit 2
+fi
+CONTEXT=${BUGHUNT_CONTEXT:-api-blind-lab}
+ENVFILE="/etc/bughunt/${CONTEXT}.env"
+[ -r "$ENVFILE" ] || { echo "bb-lab-hold: missing $ENVFILE" >&2; exit 2; }
+set -a
+. "$ENVFILE"
+set +a
+exec /opt/watch/bug-hunters/.venv/bin/python - "$@" <<'PY'
+import argparse, sys
+sys.path.insert(0, '/opt/watch/bug-hunters')
+from pathlib import Path
+from bughunt import lab_hold
+
+p=argparse.ArgumentParser()
+p.add_argument('--release', action='store_true')
+p.add_argument('--show', action='store_true')
+p.add_argument('--token-file', default='')
+p.add_argument('--authorized-by', default='owner/operator')
+p.add_argument('--reason', default='owner-authorized release')
+a=p.parse_args()
+if a.show:
+    print(lab_hold.state())
+    raise SystemExit(0)
+if not a.release:
+    print('usage: bb-lab-hold --release --token-file /root/hold-token [--authorized-by owner]')
+    raise SystemExit(2)
+doc=lab_hold.state()
+if not doc:
+    print({'active': False, 'already': True})
+    raise SystemExit(0)
+if not a.token_file:
+    print('release requires --token-file containing the hold release token', file=sys.stderr)
+    raise SystemExit(2)
+try:
+    token=Path(a.token_file).read_text(encoding='utf-8').strip()
+except OSError as exc:
+    print(f'cannot read token file: {exc}', file=sys.stderr)
+    raise SystemExit(2)
+if token != str(doc.get('release_token') or ''):
+    print('release token does not match the active hold', file=sys.stderr)
+    raise SystemExit(3)
+print(lab_hold.release(actor=a.authorized_by, source='bb-lab-hold:'+a.token_file,
+                       authorized=True))
+PY

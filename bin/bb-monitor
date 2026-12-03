@@ -1,0 +1,8 @@
+#!/opt/watch/bug-hunters/.venv/bin/python
+import os, sys
+if os.geteuid() != 0:
+    sys.exit("bb-monitor must run as root")
+sys.path.insert(0, "/opt/watch/bug-hunters")
+from bughunt.monitor import monitor
+import json
+print(json.dumps(monitor(), indent=2))

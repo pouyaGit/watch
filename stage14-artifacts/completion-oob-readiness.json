@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "at": "2026-11-05T12:39:35.084416+00:00",
+  "task_id": "T-20261105-ccb361",
+  "read_only": true,
+  "no_target_or_callback_request_sent": true,
+  "existing_runtime": {
+    "service_state": {
+      "returncode": 0,
+      "stdout": "MainPID=1549349\nResult=success\nExecMainStartTimestamp=Wed 2026-11-04 14:37:43 +0330\nExecMainExitTimestamp=\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Wed 2026-11-04 14:37:43 +0330",
+      "stderr": ""
+    },
+    "public_origin": "http://169.58.88.249",
+    "origin_scheme": "http",
+    "origin_hostname": "169.58.88.249",
+    "origin_is_ip_literal": true,
+    "selected_nonsecret_process_configuration": {
+      "BUGHUNT_OOB_PUBLIC_BASE_URL": "http://169.58.88.249"
+    },
+    "installed_unit": {
+      "path": "/etc/systemd/system/bughunt-oob.service",
+      "sha256": "9af3a9d5afb7cfd72ec14beecdfbb737dec16666ba4f46f3dc86da529a792b88",
+      "nonsecret_lines": [
+        {
+          "line": 2,
+          "text": "Description=Watch task-scoped HTTP OOB callback receiver"
+        },
+        {
+          "line": 16,
+          "text": "Environment=BUGHUNT_OOB_PUBLIC_BASE_URL=http://169.58.88.249"
+        },
+        {
+          "line": 17,
+          "text": "ExecStart=/opt/watch/bug-hunters/.venv/bin/uvicorn bughunt.oob_receiver:APP --host 0.0.0.0 --port 80 --workers 1 --no-access-log --log-level warning"
+        }
+      ]
+    },
+    "selected_nonsecret_cli_configuration": {
+      "BUGHUNT_OOB_PUBLIC_BASE_URL": "",
+      "BUGHUNT_OOB_DOMAIN": "",
+      "BUGHUNT_OOB_DNS_ZONE": "",
+      "BUGHUNT_OOB_DNS_SERVER": "",
+      "BUGHUNT_OOB_TLS_HOSTNAME": ""
+    }
+  },
+  "correlation": {
+    "unique_http_path_token": true,
+    "callback_shape": "http://169.58.88.249/h/<redacted-random-token>",
+    "unique_hostname_per_test": false,
+    "dns_observable_per_test": false,
+    "tls_observable_per_test": false,
+    "configured_protocol": "http",
+    "configured_listener_port": 80,
+    "token_ttl_hours": 24,
+    "token_protocol_field": "http",
+    "event_fields": [
+      "event_id",
+      "task_id",
+      "candidate_id",
+      "target",
+      "endpoint",
+      "parameter",
+      "input_location",
+      "protocol",
+      "method",
+      "source_ip",
+      "source_external",
+      "received_at",
+      "evidence_path",
+      "report_log_written"
+    ],
+    "interpretation": "Current IP-literal HTTP path capability correlates received HTTP requests only. It creates no per-test hostname and cannot correlate DNS resolution or TLS handshakes. A missing HTTP event says nothing about DNS resolution or upstream network activity."
+  },
+  "controlled_domain_and_dns_configuration": {
+    "owner_controlled_domain": "NOT_CONFIGURED_IN_INSPECTED_OOB_CODE_UNIT_AND_SELECTED_CONFIG",
+    "domain_name": null,
+    "dns_delegation": "NOT_CONFIGURED_IN_INSPECTED_OOB_SURFACE; external ownership/delegation UNKNOWN",
+    "authoritative_query_observation": "ABSENT_FROM_INSPECTED_RECEIVER_CODE_AND_EVENT_SCHEMA",
+    "wildcard_or_per_test_hostname_generation": "ABSENT_FROM_INSPECTED_RECEIVER_CODE",
+    "tls_certificate_or_sni_collection": "ABSENT_FROM_INSPECTED_RECEIVER_CODE_AND_UNIT",
+    "external_infrastructure_ownership": "UNKNOWN; no DNS lookup, domain API, registrar, or remote observation performed",
+    "requirements_for_dns_correlation": [
+      "An explicitly owner-controlled domain/zone",
+      "Verified delegation or observable authoritative DNS logs under operator control",
+      "Unique per-test hostname labels mapped to Task/Candidate",
+      "Authoritative query collection and timestamped evidence",
+      "For TLS correlation, an owned TLS endpoint and handshake/SNI evidence with per-test labels"
+    ]
+  },
+  "http_infrastructure_acceptance_from_existing_mongo": {
+    "predicate": "completed oob-infrastructure-self-test task AND matching source_external=true AND report_log_written=true event",
+    "passed": true,
+    "completed_selftest_tasks": [
+      {
+        "task_id": "T-20261104-62f014",
+        "status": "completed",
+        "finished_at": "2026-11-04T12:48:42.024000+00:00"
+      }
+    ],
+    "latest_qualifying_event": {
+      "event_id": "OE-20261104T124841-0e6b3fa8",
+      "task_id": "T-20261104-62f014",
+      "candidate_id": "INFRA-OOB-SELFTEST",
+      "protocol": "http",
+      "source_external": true,
+      "received_at": "2026-11-04T12:48:41.966000+00:00",
+      "evidence_path": "/opt/watch/reports/bug-hunters/oob-events.jsonl",
+      "report_log_written": true
+    },
+    "event_protocol_counts": {
+      "http": 1
+    },
+    "limitation": "Historical HTTP self-test acceptance is not fresh live verification and does not establish DNS/TLS readiness."
+  },
+  "source_references": [
+    {
+      "file": "bughunt/oob_receiver.py",
+      "lines": [
+        32,
+        85,
+        87,
+        88,
+        163,
+        178,
+        220,
+        321,
+        339,
+        441
+      ],
+      "meaning": "HTTP origin validation, random path capability, HTTP-only stored protocol, HTTP route, fixed port 80; event has no DNS, hostname or TLS fields."
+    },
+    {
+      "file": "agents/WATCH_SSRF.md",
+      "lines": [
+        32,
+        38,
+        39
+      ],
+      "meaning": "HTTP-only event contract and explicit DNS dependency on owner-controlled domain/delegation."
+    },
+    {
+      "file": "systemd/bughunt-oob.service",
+      "lines": [
+        16,
+        17
+      ],
+      "meaning": "HTTP IP origin and port-80 uvicorn command."
+    }
+  ],
+  "scope_of_inspection": [
+    "bughunt/oob_receiver.py",
+    "agents/WATCH_SSRF.md",
+    "systemd/bughunt-oob.service",
+    "/etc/systemd/system/bughunt-oob.service",
+    "selected nonsecret OOB config keys through config.get",
+    "selected OOB public origin key in running service environment",
+    "read-only oob task/event aggregate projections"
+  ],
+  "secrets_policy": "No Vault files, credentials, callback tokens/digests, cookie/session data, or environment dump exported.",
+  "owner_confirmation": {
+    "recorded_at": "2026-11-05T12:44:32.719436+00:00",
+    "statement": "No compatible receiver is configured",
+    "scope": "DNS/TLS receiver compatibility",
+    "source": "Explicit owner confirmation relayed by root agent",
+    "interpretation": "DNS/TLS receiver is not configured. This confirmation does not establish whether the owner controls any external domain or delegation; that remains UNKNOWN."
+  }
+}

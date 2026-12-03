@@ -1,0 +1,933 @@
+{
+  "at": "2026-11-05T13:02:43.988492+00:00",
+  "requested_report_filename_date": "20261106",
+  "actual_execution_date_utc": "2026-11-05",
+  "task": {
+    "task_id": "T-20261105-ccb361",
+    "status": "queued",
+    "method": "POST",
+    "attempts": 0,
+    "budget": {
+      "timeout_minutes": 15,
+      "max_requests": 1
+    },
+    "request_count": null,
+    "validation_outcome": "UNTESTED",
+    "tested": null,
+    "checker_baseline_attempt": null,
+    "result": null,
+    "metadata": {
+      "stage": 14,
+      "candidate_id": "C-a055cad0fd707c0a4704",
+      "candidate_status": "referenced_unverified",
+      "discovery_for": "WATCH_SSRF",
+      "test_location": "body",
+      "test_input_type": "hostname",
+      "blocked_by": [
+        "missing_observed_order_id",
+        "checker_baseline_request_body_missing",
+        "active_host_cooldown",
+        "resource_guard_no_capacity",
+        "hunting_worker_limit"
+      ],
+      "next_eligible_at": null,
+      "source_evidence": [
+        "/opt/watch/reports/bug-hunters/evidence/stage13-high-value/digicert-check-host-request.txt"
+      ],
+      "baseline_host": "example.com",
+      "request_content_type": "application/x-www-form-urlencoded",
+      "observed_client_fields": [
+        "r",
+        "host",
+        "order_id"
+      ],
+      "target_requests_sent": 0,
+      "callback_allocated": false,
+      "checker_readiness": {
+        "ready": false,
+        "reason": "missing_observed_order_id",
+        "blockers": [
+          "missing_observed_order_id",
+          "checker_baseline_request_body_missing",
+          "active_host_cooldown",
+          "resource_guard_no_capacity",
+          "hunting_worker_limit"
+        ],
+        "retry_at": "2026-11-06 08:13:07.692000",
+        "request_count": 0,
+        "checks": {
+          "metadata_complete": false,
+          "runtime_checked": true,
+          "actor_checked": false,
+          "broker_execution_usable": true
+        },
+        "capability": "checker_baseline_v1",
+        "version": "checker-baseline-v1",
+        "checked_at": "2026-11-05 12:58:09.351000",
+        "signature": "9dfa5b944263df22b345b0199776d7927686424a5af4c5b0c3b825c6f2fde734"
+      },
+      "checker_baseline": {
+        "version": "checker-baseline-v1",
+        "url": "https://www.digicert.com/api/check-host.php",
+        "method": "POST",
+        "content_type": "application/x-www-form-urlencoded",
+        "observed_body_parameters": [
+          "r",
+          "host",
+          "order_id"
+        ],
+        "baseline_host": "example.com",
+        "missing_inputs": [
+          "order_id"
+        ],
+        "status": "DEFERRED_MISSING_REQUEST_METADATA",
+        "request_provenance": {
+          "source": "public_checker_client_js",
+          "observation_kind": "client_declared_not_http_observed",
+          "method": "POST",
+          "url": "https://www.digicert.com/api/check-host.php",
+          "request_evidence": [
+            "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+          ],
+          "artifact_sha256": {
+            "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt": "917b2600b0df59536800cbf44b7578e985344a111e5162b360b3e69e187a0954"
+          },
+          "field_sources": {
+            "r": {
+              "kind": "generator",
+              "expression": "Math.floor(Math.random()*1000)",
+              "generator": "Math.floor(Math.random()*1000)",
+              "range": [
+                0,
+                999
+              ],
+              "evidence": [
+                "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+              ],
+              "line_start": 47,
+              "line_end": 47,
+              "status": "recovered_client_generator",
+              "fixed_default": null,
+              "server_requiredness": "unknown"
+            },
+            "host": {
+              "kind": "literal",
+              "value": "example.com",
+              "evidence": [
+                "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+              ],
+              "line_start": 1,
+              "line_end": 1,
+              "status": "proposed_baseline_from_retained_source_page_url",
+              "origin": "The retained source-page URL has ?host=example.com. The current JS excerpt reads hostEl.value; hostEl initialization and page query prefill are outside the retained excerpt. No concrete API request body was captured.",
+              "normalization": [
+                "trim",
+                "lowercase",
+                "strip initial http:// or https://",
+                "strip trailing slashes"
+              ],
+              "normalization_line_start": 19,
+              "normalization_line_end": 48,
+              "client_requiredness": "nonempty and isValidDomain(host); later host.length > 5 and dot present",
+              "server_requiredness": "unknown"
+            },
+            "order_id": {
+              "kind": "literal",
+              "value": null,
+              "evidence": [
+                "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+              ],
+              "line_start": 69,
+              "line_end": 69,
+              "status": "missing_current_definition_and_default",
+              "origin": null,
+              "default": null,
+              "client_sent": true,
+              "client_requiredness": "Unconditionally appended when the request is sent; no definition, default, or validation for order_id is retained.",
+              "server_requiredness": "unknown"
+            }
+          }
+        }
+      },
+      "oob_compatibility": {
+        "owner_confirmed_compatible_receiver": false,
+        "confirmed_at": "2026-11-05 12:50:55.776000",
+        "statement": "No compatible receiver is configured",
+        "dns_observable": false,
+        "tls_observable": false,
+        "probe_permitted": false
+      },
+      "api_observation": "NOT_OBSERVED",
+      "cooldown_release_at": "2026-11-06 08:13:07.692000"
+    }
+  },
+  "current_readiness": {
+    "ready": false,
+    "reason": "missing_observed_order_id",
+    "blockers": [
+      "missing_observed_order_id",
+      "checker_baseline_request_body_missing",
+      "active_host_cooldown",
+      "resource_guard_no_capacity",
+      "hunting_worker_limit"
+    ],
+    "retry_at": "2026-11-06 08:13:07.692000",
+    "request_count": 0,
+    "checks": {
+      "metadata_complete": false,
+      "runtime_checked": true,
+      "actor_checked": false,
+      "broker_execution_usable": true
+    },
+    "capability": "checker_baseline_v1",
+    "version": "checker-baseline-v1",
+    "checked_at": "2026-11-05 13:02:43.986727+00:00"
+  },
+  "active_cooldown": {
+    "_id": "6aec3a8bb6787b4e207ce9d4",
+    "key": "3c94d4054ef2eea457712050856c181d78b24c96",
+    "at": "2026-11-05 08:13:07.692000",
+    "category": "*",
+    "host": "www.digicert.com",
+    "outcome": "waf_block",
+    "path": "*",
+    "program": "digicert",
+    "task_id": "T-20261105-fc20e1",
+    "tested": false,
+    "until": "2026-11-06 08:13:07.692000"
+  },
+  "health": {
+    "resource_guard": {
+      "at": "2026-11-05 13:01:33.135000",
+      "mem_available_kib": 2018504,
+      "swap_used_kib": 5457880,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 7077330944,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3120092
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2213936
+        }
+      ],
+      "memory_psi": "some avg10=0.00 avg60=0.60 avg300=0.56 total=1131291724\nfull avg10=0.00 avg60=0.55 avg300=0.52 total=885563844\n",
+      "swap_in_pages_delta": 9369,
+      "swap_out_pages_delta": 164771,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "dispatch_ceiling": 0
+    },
+    "mongo": "ok",
+    "queue": {
+      "counts": {
+        "queued": 4,
+        "blocked_auth": 2,
+        "failed": 219,
+        "completed": 418,
+        "blocked_waf": 130,
+        "blocked_rate_limit": 10,
+        "needs_review": 232
+      },
+      "open": 238,
+      "running": 0,
+      "assigned": 0,
+      "blocked_auth": 2,
+      "blocked_waf": 130,
+      "blocked_rate_limit": 10,
+      "blocked": 142,
+      "needs_review": 232,
+      "completed": 418,
+      "completed_tested": 102,
+      "completed_untested": 299,
+      "hypothesis_required": 0,
+      "failed": 219
+    },
+    "broker": "ok",
+    "openbot.service": "active",
+    "watch-api.service": "active",
+    "watch-heavy.service": "active",
+    "disk_free_gb": 50.8,
+    "loadavg": [
+      "3.47",
+      "3.56",
+      "3.17"
+    ],
+    "hunting": {
+      "at": "2026-11-05T13:02:43.732186+00:00",
+      "window_hours": 24,
+      "status": "DEGRADED",
+      "paused": false,
+      "pause": {
+        "paused": false,
+        "resumed_at": "2026-11-03T05:46:07.503791+00:00",
+        "resumed_by": "codex-production-restore",
+        "resume_reason": "Owner-authorized 24/7 Hunting restore after 2026-11-03 paused-queue audit"
+      },
+      "tasks_started": 19,
+      "tasks_completed_with_evidence": 19,
+      "running_hunters": 0,
+      "running_tasks": [],
+      "blocked_tasks": 2,
+      "candidate_findings": 0,
+      "confirmed_findings": 0,
+      "last_real_hunting_activity": "2026-11-05T11:54:52.393000",
+      "last_real_hunting_task": "T-20261105-62257d",
+      "anonymous_hunting_available": false,
+      "usable_authenticated_sessions": 0,
+      "single_account_discovery_ready": [],
+      "two_account_comparison_ready": [],
+      "observed_owned_resources": 0,
+      "qualified_hypotheses": {
+        "idor": 0,
+        "business_logic": 0,
+        "two_principal": 0,
+        "single_principal": 0,
+        "total": 0
+      },
+      "readiness": {
+        "at": "2026-11-05T13:02:43.852253+00:00",
+        "anonymous_hunting_available": false,
+        "usable_authenticated_sessions": 0,
+        "single_account_discovery_ready": [],
+        "two_account_comparison_ready": [],
+        "observed_owned_resources": 0,
+        "hunt_ready_programs": [],
+        "broker": {
+          "reachable": true,
+          "capabilities": {
+            "dell_profile_identity_v1": true,
+            "dell_recovery_v1": true,
+            "dell_profile_identity_v2": true,
+            "dell_identity_operations_v1": true,
+            "dell_inline_profile_identity_v3": true,
+            "dell_identity_lifecycle_v2": true,
+            "dell_state_writeback_v1": "dell-state-writeback-v1",
+            "dell_authenticated_resource_evidence_v1": "dell-resource-evidence-v1",
+            "dell_resource_ref_execution_v1": "dell-resource-ref-execution-v1",
+            "checker_baseline_v1": "checker-baseline-v1",
+            "broker_login_error_classification_v1": "broker-login-errors-v1"
+          }
+        },
+        "programs": {
+          "dell": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": false,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261105-62257d",
+              "at": "2026-11-05T11:54:52.393000",
+              "category": "WATCH_XSS"
+            },
+            "blocked_lanes": {
+              "anonymous": "resource_guard_danger",
+              "single_principal": "NO_USABLE_SESSION: no verified active dell session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          },
+          "digicert": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": false,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261105-0d1ee8",
+              "at": "2026-11-05T06:19:38.237000",
+              "category": "WATCH_IDOR_BAC"
+            },
+            "blocked_lanes": {
+              "anonymous": "resource_guard_danger",
+              "single_principal": "NO_USABLE_SESSION: no verified active digicert session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          },
+          "indeed": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": false,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261104-29b7ec",
+              "at": "2026-11-04T09:48:13.598000",
+              "category": "WATCH_XSS"
+            },
+            "blocked_lanes": {
+              "anonymous": "resource_guard_danger",
+              "single_principal": "NO_USABLE_SESSION: no verified active indeed session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          },
+          "wien": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": false,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261105-ce2171",
+              "at": "2026-11-05T11:47:24.045000",
+              "category": "WATCH_INJECTION"
+            },
+            "blocked_lanes": {
+              "anonymous": "resource_guard_danger",
+              "single_principal": "NO_USABLE_SESSION: no verified active wien session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          }
+        }
+      }
+    },
+    "hunting_status": "DEGRADED",
+    "readiness": {
+      "at": "2026-11-05T13:02:43.967326+00:00",
+      "anonymous_hunting_available": false,
+      "usable_authenticated_sessions": 0,
+      "single_account_discovery_ready": [],
+      "two_account_comparison_ready": [],
+      "observed_owned_resources": 0,
+      "hunt_ready_programs": [],
+      "broker": {
+        "reachable": true,
+        "capabilities": {
+          "dell_profile_identity_v1": true,
+          "dell_recovery_v1": true,
+          "dell_profile_identity_v2": true,
+          "dell_identity_operations_v1": true,
+          "dell_inline_profile_identity_v3": true,
+          "dell_identity_lifecycle_v2": true,
+          "dell_state_writeback_v1": "dell-state-writeback-v1",
+          "dell_authenticated_resource_evidence_v1": "dell-resource-evidence-v1",
+          "dell_resource_ref_execution_v1": "dell-resource-ref-execution-v1",
+          "checker_baseline_v1": "checker-baseline-v1",
+          "broker_login_error_classification_v1": "broker-login-errors-v1"
+        }
+      },
+      "programs": {
+        "dell": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": false,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261105-62257d",
+            "at": "2026-11-05T11:54:52.393000",
+            "category": "WATCH_XSS"
+          },
+          "blocked_lanes": {
+            "anonymous": "resource_guard_danger",
+            "single_principal": "NO_USABLE_SESSION: no verified active dell session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        },
+        "digicert": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": false,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261105-0d1ee8",
+            "at": "2026-11-05T06:19:38.237000",
+            "category": "WATCH_IDOR_BAC"
+          },
+          "blocked_lanes": {
+            "anonymous": "resource_guard_danger",
+            "single_principal": "NO_USABLE_SESSION: no verified active digicert session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        },
+        "indeed": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": false,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261104-29b7ec",
+            "at": "2026-11-04T09:48:13.598000",
+            "category": "WATCH_XSS"
+          },
+          "blocked_lanes": {
+            "anonymous": "resource_guard_danger",
+            "single_principal": "NO_USABLE_SESSION: no verified active indeed session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        },
+        "wien": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": false,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261105-ce2171",
+            "at": "2026-11-05T11:47:24.045000",
+            "category": "WATCH_INJECTION"
+          },
+          "blocked_lanes": {
+            "anonymous": "resource_guard_danger",
+            "single_principal": "NO_USABLE_SESSION: no verified active wien session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        }
+      }
+    }
+  },
+  "production_roles": [
+    "WATCH_AUTH_SESSION",
+    "WATCH_BUSINESS_LOGIC",
+    "WATCH_COORDINATOR",
+    "WATCH_FILE_UPLOAD",
+    "WATCH_IDOR_BAC",
+    "WATCH_INJECTION",
+    "WATCH_MASS_ASSIGNMENT",
+    "WATCH_PRIORITIZER",
+    "WATCH_SECURITY_RESEARCH",
+    "WATCH_SSRF",
+    "WATCH_VALIDATOR",
+    "WATCH_XSS"
+  ],
+  "max_hunting_workers": 2,
+  "paused": false,
+  "last_tick": {
+    "at": "2026-11-05T13:01:33.125420+00:00",
+    "dispatched": 0,
+    "finished": 0,
+    "notifications": 0
+  },
+  "last_capacity": {
+    "skipped": "resource_guard_danger",
+    "created": [],
+    "resource_at": "2026-11-05 13:01:33.135000",
+    "dispatch_ceiling": 0,
+    "snapshot_id": "S-20261105T130133-b3a26f",
+    "snapshot_at": "2026-11-05T13:01:33.461464+00:00",
+    "at": "2026-11-05T13:01:33.465601+00:00"
+  },
+  "recent_resource_samples": [
+    {
+      "at": "2026-11-05 13:01:33.135000",
+      "mem_available_kib": 2018504,
+      "swap_used_kib": 5457880,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 7077330944,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 0
+    },
+    {
+      "at": "2026-11-05 12:58:23.489000",
+      "mem_available_kib": 1305196,
+      "swap_used_kib": 5189116,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6557986816,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 0
+    },
+    {
+      "at": "2026-11-05 12:58:09.992000",
+      "mem_available_kib": 1539716,
+      "swap_used_kib": 5189372,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6567866368,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 0
+    },
+    {
+      "at": "2026-11-05 12:55:18.515000",
+      "mem_available_kib": 1480544,
+      "swap_used_kib": 5208112,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6527479808,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 0
+    },
+    {
+      "at": "2026-11-05 12:52:08.684000",
+      "mem_available_kib": 1517052,
+      "swap_used_kib": 5221936,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6416969728,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:48:58.474000",
+      "mem_available_kib": 1579616,
+      "swap_used_kib": 5230640,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6454562816,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 0
+    },
+    {
+      "at": "2026-11-05 12:46:45.707000",
+      "mem_available_kib": 1861724,
+      "swap_used_kib": 5331488,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6182948864,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:45:56.717000",
+      "mem_available_kib": 2088720,
+      "swap_used_kib": 5348640,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 5964873728,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:42:56.613000",
+      "mem_available_kib": 2251892,
+      "swap_used_kib": 5381664,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 5898227712,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:39:56.692000",
+      "mem_available_kib": 2246612,
+      "swap_used_kib": 5415456,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 5901262848,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1
+    }
+  ],
+  "recent_task_activity": [
+    {
+      "task_id": "T-20261105-8c6e20",
+      "asset": "hiringlab.indeed.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "blocked_rate_limit",
+      "updated_at": "2026-11-05 12:52:29.016000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261104T114711173748-40fd8c72.txt"
+        ],
+        "details": {
+          "request_count": 0
+        },
+        "conclusion": "RATE_LIMITED"
+      },
+      "finished_at": "2026-11-05 12:52:29.016000"
+    },
+    {
+      "task_id": "T-20261105-050448",
+      "asset": "acc-emplois-pay-eng.ca.qa.indeed.net",
+      "category": "WATCH_ENRICHMENT",
+      "status": "queued",
+      "updated_at": "2026-11-05 12:52:20.272000"
+    },
+    {
+      "task_id": "T-20261105-ccb361",
+      "asset": "www.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "queued",
+      "updated_at": "2026-11-05 12:50:55.776000"
+    },
+    {
+      "task_id": "T-20261105-d60cd2",
+      "asset": "www.geschichtewiki.wien.gv.at",
+      "category": "WATCH_ENRICHMENT",
+      "status": "blocked_waf",
+      "updated_at": "2026-11-05 12:47:29.478000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T124721501015-381f3790.txt"
+        ],
+        "details": {
+          "request_count": 1
+        },
+        "conclusion": "BLOCKED_WAF"
+      },
+      "finished_at": "2026-11-05 12:47:29.478000"
+    },
+    {
+      "task_id": "T-20261105-9ab964",
+      "asset": "partners.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "queued",
+      "updated_at": "2026-11-05 12:46:53.611000"
+    },
+    {
+      "task_id": "T-20261105-75ed06",
+      "asset": "www.dell.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "completed",
+      "updated_at": "2026-11-05 12:46:25.183000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T124616676400-acc1a1c4.txt"
+        ],
+        "details": {
+          "request_count": 2
+        },
+        "conclusion": "DISCOVERY_COMPLETE"
+      },
+      "finished_at": "2026-11-05 12:46:25.183000"
+    },
+    {
+      "task_id": "T-20261105-5842d6",
+      "asset": "callscheduler.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "queued",
+      "updated_at": "2026-11-05 12:46:07.315000"
+    },
+    {
+      "task_id": "T-20261105-5ca946",
+      "asset": "ch-fr.qa.indeed.net",
+      "category": "WATCH_ENRICHMENT",
+      "status": "blocked_waf",
+      "updated_at": "2026-11-05 12:43:12.381000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T113312945242-1ac462d3.txt"
+        ],
+        "details": {
+          "request_count": 0
+        },
+        "conclusion": "BLOCKED_WAF"
+      },
+      "finished_at": "2026-11-05 12:43:12.381000"
+    },
+    {
+      "task_id": "T-20261105-bbed3e",
+      "asset": "acc-emploisasset.ca.qa.indeed.net",
+      "category": "WATCH_ENRICHMENT",
+      "status": "blocked_waf",
+      "updated_at": "2026-11-05 12:40:18.622000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T113312945242-1ac462d3.txt"
+        ],
+        "details": {
+          "request_count": 0
+        },
+        "conclusion": "BLOCKED_WAF"
+      },
+      "finished_at": "2026-11-05 12:40:18.622000"
+    },
+    {
+      "task_id": "T-20261105-6aa325",
+      "asset": "callscheduler.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "completed",
+      "updated_at": "2026-11-05 12:38:11.368000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T091019714372-8cdade0f.txt"
+        ],
+        "details": {
+          "request_count": 0
+        },
+        "conclusion": "DISCOVERY_COMPLETE"
+      },
+      "finished_at": "2026-11-05 12:38:11.368000"
+    },
+    {
+      "task_id": "T-20261105-bfeed2",
+      "asset": "dev.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "failed",
+      "updated_at": "2026-11-05 12:37:15.881000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T123707239301-c6864db3.txt"
+        ],
+        "details": {
+          "request_count": 1
+        },
+        "conclusion": "ENDPOINT_NOT_FOUND"
+      },
+      "finished_at": "2026-11-05 12:37:15.881000"
+    }
+  ],
+  "checker_events": [
+    {
+      "task_id": "T-20261105-ccb361",
+      "kind": "discovery_deferred",
+      "detail": {
+        "reason": "checker_baseline_metadata_missing",
+        "blockers": [
+          "checker_baseline_metadata_missing",
+          "active_host_cooldown",
+          "broker_execution_unavailable"
+        ],
+        "retry_at": "2026-11-06 08:13:07.692000",
+        "request_count": 0
+      },
+      "actor": "scheduler",
+      "at": "2026-11-05 12:43:04.332000"
+    },
+    {
+      "task_id": "T-20261105-ccb361",
+      "kind": "discovery_deferred",
+      "detail": {
+        "reason": "missing_observed_order_id",
+        "blockers": [
+          "missing_observed_order_id",
+          "checker_baseline_request_body_missing",
+          "active_host_cooldown",
+          "resource_guard_no_capacity",
+          "hunting_worker_limit",
+          "broker_execution_unavailable"
+        ],
+        "retry_at": "2026-11-06 08:13:07.692000",
+        "request_count": 0
+      },
+      "actor": "scheduler",
+      "at": "2026-11-05 12:50:56.165000"
+    },
+    {
+      "task_id": "T-20261105-ccb361",
+      "kind": "checker_request_metadata_recorded",
+      "detail": {
+        "status": "MISSING_INPUT_ORDER_ID",
+        "missing_inputs": [
+          "order_id"
+        ],
+        "request_count": 0,
+        "source": "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata.json"
+      },
+      "actor": "stage14-owner-request",
+      "at": "2026-11-05 12:50:56.166000"
+    },
+    {
+      "task_id": "T-20261105-ccb361",
+      "kind": "discovery_deferred",
+      "detail": {
+        "reason": "missing_observed_order_id",
+        "blockers": [
+          "missing_observed_order_id",
+          "checker_baseline_request_body_missing",
+          "checker_baseline_source_unavailable",
+          "active_host_cooldown",
+          "broker_execution_unavailable"
+        ],
+        "retry_at": "2026-11-06 08:13:07.692000",
+        "request_count": 0
+      },
+      "actor": "scheduler",
+      "at": "2026-11-05 12:52:20.377000"
+    },
+    {
+      "task_id": "T-20261105-ccb361",
+      "kind": "discovery_deferred",
+      "detail": {
+        "reason": "missing_observed_order_id",
+        "blockers": [
+          "missing_observed_order_id",
+          "checker_baseline_request_body_missing",
+          "active_host_cooldown",
+          "resource_guard_no_capacity",
+          "hunting_worker_limit"
+        ],
+        "retry_at": "2026-11-06 08:13:07.692000",
+        "request_count": 0
+      },
+      "actor": "scheduler",
+      "at": "2026-11-05 12:58:09.353000"
+    }
+  ],
+  "actual_checker_http_observations": 0,
+  "verified_checker_api_records": 0,
+  "oob_events_for_task": 0,
+  "oob_tokens_for_task": 0,
+  "findings_for_task": 0,
+  "target_requests_sent_by_completion_work": 0,
+  "callback_probes_sent": 0,
+  "browser_launches": 0
+}

@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-05T12:56:38.934743+00:00",
+  "restarted_unit": "bughunt-broker.service",
+  "restart_count": 1,
+  "reason": "Deploy tested anonymous task-bound checker-baseline route to existing Broker",
+  "idle_precheck": "stage14-artifacts/completion-broker-deploy-readiness.json",
+  "service_state": "MainPID=2556494\nActiveState=active\nSubState=running",
+  "target_requests_sent": 0,
+  "other_services_restarted": []
+}

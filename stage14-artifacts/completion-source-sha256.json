@@ -1,0 +1,9 @@
+{
+  "bughunt/broker.py": "f97e74c2ec86e0ec793f87c49688193676d95b07f38097e05a0834a1ab2658b9",
+  "bughunt/http_policy.py": "461ac708c0942b3722e38c519a3ef6fc0757110db68f2bcf1eb461b8811a015b",
+  "bughunt/tasks.py": "8a0c65c288a82d9b2a0e818a3cb7300643c507d32086e1be82e666d4c875039c",
+  "bughunt/cli.py": "779667495c64db67c237b62bbae0217f3bd242916055f6d0cffac45e2660b326",
+  "bughunt/checker_baseline.py": "a7cba993376ac4be4204113cd6ed9d433ba63f042d96f5c4ae5b58140855a1ee",
+  "tests/test_checker_baseline.py": "ece7e3e0449ac77a31efa77f222bd9149fa24224336bd17cd279a1feb2f70df3",
+  "tests/test_checker_dispatch.py": "94f7b0206d134b1ba8f6aa953fe16551b11455fe78d015ff628f37f804f69e4a"
+}

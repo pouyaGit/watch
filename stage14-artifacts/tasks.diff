@@ -1,0 +1,63 @@
+--- before/bughunt/tasks.py
++++ after/bughunt/tasks.py
+@@ -76,9 +76,15 @@
+ 
+ 
+ def dedupe_key(program: str, asset: str, endpoint: str, category: str,
+-               parameter: str = "", behavior: str = "") -> str:
++               parameter: str = "", behavior: str = "", *, method: str = "",
++               location: str = "") -> str:
+     raw = "|".join(x.strip().lower() for x in
+                    (program, asset, endpoint, category, parameter, behavior))
++    # Keep legacy GET/query identities stable. Observed body requests need a
++    # separate execution identity so GET, POST and input locations cannot
++    # accidentally consume each other's work.
++    if method or location:
++        raw += "|" + method.strip().lower() + "|" + location.strip().lower()
+     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
+ 
+ 
+@@ -121,7 +127,32 @@
+         "validation_criteria": str(validation_criteria or "").strip(),
+     }
+     authenticated_account = authenticated_account or auth_account
+-    key = dedupe_key(program, asset, endpoint, category, parameter, behavior)
++    method = str((target_intel or {}).get("method") or "GET").upper()
++    location = str((metadata or {}).get("test_location") or "").lower()
++    if not location and parameter:
++        location = ("body" if parameter.lower() in
++                    [str(name).lower() for name in
++                     (target_intel or {}).get("observed_body_parameters") or []]
++                    else "query")
++    scoped = method != "GET" or location == "body"
++    key = dedupe_key(program, asset, endpoint, category, parameter, behavior,
++                     method=method if scoped else "",
++                     location=location if scoped else "")
++    if scoped and not force:
++        legacy = db.tasks().find_one({"dedupe_key": dedupe_key(
++            program, asset, endpoint, category, parameter, behavior)})
++        if isinstance(legacy, dict):
++            legacy_intel = legacy.get("target_intel") or {}
++            legacy_method = str(legacy.get("method") or
++                                legacy_intel.get("method") or "GET").upper()
++            legacy_location = str(legacy.get("input_location") or
++                                  (legacy.get("metadata") or {}).get("test_location") or
++                                  ("body" if parameter and parameter.lower() in
++                                   [str(name).lower() for name in
++                                    legacy_intel.get("observed_body_parameters") or []]
++                                   else "query")).lower()
++            if legacy_method == method and legacy_location == (location or "query"):
++                return legacy, False
+     if force:
+         key = hashlib.sha256(f"{key}|{db.iso()}|{secrets.token_hex(4)}".encode()).hexdigest()[:40]
+     now = db.utcnow()
+@@ -133,7 +164,8 @@
+         "asset": asset,
+         "target": asset,
+         "endpoint": endpoint,
+-        "method": str((target_intel or {}).get("method") or "GET").upper(),
++        "method": method,
++        "input_location": location,
+         "parameter": parameter,
+         "test_behavior": behavior,
+         "category": category,

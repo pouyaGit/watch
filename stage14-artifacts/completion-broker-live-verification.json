@@ -1,0 +1,66 @@
+{
+  "at": "2026-11-05T12:58:09.354596+00:00",
+  "broker_health": "ok",
+  "deployed_capability": "checker-baseline-v1",
+  "management_request": "POST http://127.0.0.1:8787/v1/checker-baseline",
+  "live_management_reply": {
+    "ok": false,
+    "result": "NOT_SENT",
+    "deferred": true,
+    "task_id": "T-20261105-ccb361",
+    "ready": false,
+    "reason": "checker_baseline_actor_mismatch",
+    "blockers": [
+      "checker_baseline_actor_mismatch",
+      "missing_observed_order_id",
+      "checker_baseline_request_body_missing",
+      "active_host_cooldown",
+      "resource_guard_no_capacity",
+      "hunting_worker_limit"
+    ],
+    "retry_at": "2026-11-06T08:13:07.692000",
+    "request_count": 0,
+    "checks": {
+      "metadata_complete": false,
+      "runtime_checked": true,
+      "actor_checked": true
+    },
+    "capability": "checker_baseline_v1",
+    "version": "checker-baseline-v1"
+  },
+  "scheduler_readiness": {
+    "ready": false,
+    "reason": "missing_observed_order_id",
+    "blockers": [
+      "missing_observed_order_id",
+      "checker_baseline_request_body_missing",
+      "active_host_cooldown",
+      "resource_guard_no_capacity",
+      "hunting_worker_limit"
+    ],
+    "retry_at": "2026-11-06 08:13:07.692000",
+    "request_count": 0,
+    "checks": {
+      "metadata_complete": false,
+      "runtime_checked": true,
+      "actor_checked": false,
+      "broker_execution_usable": true
+    },
+    "capability": "checker_baseline_v1",
+    "version": "checker-baseline-v1",
+    "checked_at": "2026-11-05 12:58:09.351655+00:00"
+  },
+  "task_id": "T-20261105-ccb361",
+  "task_status": "queued",
+  "attempts": 0,
+  "budget": {
+    "timeout_minutes": 15,
+    "max_requests": 1
+  },
+  "baseline_reservation_exists": false,
+  "baseline_api_observations_before": 0,
+  "baseline_api_observations_after": 0,
+  "target_requests_sent": 0,
+  "cooldown_unchanged": true,
+  "interpretation": "Live Broker admission tested; no target DNS/HTTP or application baseline was sent."
+}

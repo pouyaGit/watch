@@ -1,0 +1,5 @@
+SYNTHETIC_FIXTURE: offline only; no target response was received
+TIMESTAMP: 2026-11-05T00:00:00Z
+STATUS: 200
+HEADERS: Content-Type: application/json
+BODY: {"host":"example.com","addresses":["93.184.216.34"],"dns_status":"resolved"}

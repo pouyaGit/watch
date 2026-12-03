@@ -1,0 +1,62 @@
+--- before/bughunt/hypotheses.py
++++ after/bughunt/hypotheses.py
+@@ -368,7 +368,7 @@
+ 
+ 
+ def from_item(item: dict[str, Any]) -> dict[str, Any]:
+-    return build(
++    result = build(
+         category=item.get("category") or item.get("agent_role") or "WATCH_XSS",
+         endpoint=item.get("endpoint") or item.get("path") or "/",
+         path=item.get("path") or "",
+@@ -378,6 +378,50 @@
+         account=item.get("auth_account") or item.get("authenticated_account") or "",
+         owner_account=item.get("owner_account") or "",
+     )
++    if str(item.get("category") or item.get("agent_role") or "").upper() == "WATCH_SSRF":
++        from . import intel
++        record = item.get("intel") or item.get("_observed_intel") or {}
++        parameter = item.get("test_parameter") or ""
++        descriptor = next((row for row in intel.observed_network_inputs(record)
++                           if row["input_type"] == "hostname" and
++                           (not parameter or row["name"] == parameter)), None)
++        if descriptor:
++            field = descriptor["name"]
++            result.update({
++                "vulnerability_hypothesis":
++                    f"The observed server-side hostname processor at {item.get('endpoint')} "
++                    f"may contact an unintended controlled destination through {field}.",
++                "attack_preconditions":
++                    "A real application baseline and currently healthy receiver exist, with a "
++                    "controlled hostname compatible with the observed protocol and unique "
++                    "task correlation. An HTTP URL with an IP and token path cannot simply "
++                    "be converted into such a hostname. Stop if these prerequisites are absent.",
++                "proposed_safe_test":
++                    f"Replay the exact observed {descriptor['method']} request and body shape; "
++                    f"change only {field} from the legitimate baseline hostname to one controlled "
++                    "hostname. Preserve a hostname value without a scheme or path. Use at most "
++                    "one controlled comparison and correlate actual receiver events.",
++                "baseline_plan":
++                    "Retain the unmodified captured request and real checker response as the "
++                    "baseline; compare one controlled hostname through the same request input.",
++                "expected_secure_behavior":
++                    "The application enforces its documented destination restrictions. DNS "
++                    "resolution, TLS connection, HTTP fetch and input rejection are distinct "
++                    "observations. An absent HTTP callback does not establish a negative.",
++                "validation_criteria":
++                    "Require task-correlated network evidence and a demonstrated security "
++                    "boundary violation for a vulnerability candidate. Intended public "
++                    "hostname checking alone is not a finding. Unavailable protocol telemetry "
++                    "or an absent callback is inconclusive; never infer DNS from HTTP events.",
++                "quality_checklist": [
++                    "Confirm real hostname-processing application behavior from the baseline.",
++                    "Preserve HTTP method, body encoding and the exact selected input.",
++                    "Check receiver health, protocol compatibility and unique task correlation.",
++                    "Stop without a probe when the controlled hostname cannot be correlated.",
++                    "Distinguish DNS, TLS, HTTP, rejection and unobserved behavior.",
++                ],
++            })
++    return result
+ 
+ 
+ def contract_missing(task: dict[str, Any]) -> list[str]:

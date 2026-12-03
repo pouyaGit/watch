@@ -1,0 +1,5 @@
+#!/opt/watch/bug-hunters/.venv/bin/python
+import sys
+sys.path.insert(0, "/opt/watch/bug-hunters")
+from bughunt.cli import main
+main()

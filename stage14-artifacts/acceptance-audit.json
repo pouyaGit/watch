@@ -1,0 +1,9 @@
+{
+  "original_denial_unchanged": true,
+  "active_cooldown_unchanged": true,
+  "production_roles_unchanged": true,
+  "max_hunting_workers": 2,
+  "deferred_task_still_queued": true,
+  "actual_api_observations": 0,
+  "no_verified_api_intel": true
+}

@@ -1,0 +1,221 @@
+{
+  "task_id": "T-20261105-ccb361",
+  "generated_at": "2026-11-05T12:46:13.379905+00:00",
+  "operation": "offline retained public request-metadata recovery",
+  "target_requests": 0,
+  "cooldown": {
+    "host": "www.digicert.com",
+    "until": "2026-11-06T08:13:07Z",
+    "policy": "No target API, page, resource, or alternate-route requests during active cooldown; no bypass attempted."
+  },
+  "status": "MISSING_INPUT_ORDER_ID",
+  "metadata": {
+    "checker_baseline": {
+      "version": "checker-baseline-v1",
+      "url": "https://www.digicert.com/api/check-host.php",
+      "method": "POST",
+      "content_type": "application/x-www-form-urlencoded",
+      "observed_body_parameters": [
+        "r",
+        "host",
+        "order_id"
+      ],
+      "baseline_host": "example.com",
+      "missing_inputs": [
+        "order_id"
+      ],
+      "status": "DEFERRED_MISSING_REQUEST_METADATA",
+      "request_provenance": {
+        "source": "public_checker_client_js",
+        "observation_kind": "client_declared_not_http_observed",
+        "method": "POST",
+        "url": "https://www.digicert.com/api/check-host.php",
+        "request_evidence": [
+          "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+        ],
+        "artifact_sha256": {
+          "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt": "917b2600b0df59536800cbf44b7578e985344a111e5162b360b3e69e187a0954"
+        },
+        "field_sources": {
+          "r": {
+            "kind": "generator",
+            "expression": "Math.floor(Math.random()*1000)",
+            "generator": "Math.floor(Math.random()*1000)",
+            "range": [
+              0,
+              999
+            ],
+            "evidence": [
+              "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+            ],
+            "line_start": 47,
+            "line_end": 47,
+            "status": "recovered_client_generator",
+            "fixed_default": null,
+            "server_requiredness": "unknown"
+          },
+          "host": {
+            "kind": "literal",
+            "value": "example.com",
+            "evidence": [
+              "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+            ],
+            "line_start": 1,
+            "line_end": 1,
+            "status": "proposed_baseline_from_retained_source_page_url",
+            "origin": "The retained source-page URL has ?host=example.com. The current JS excerpt reads hostEl.value; hostEl initialization and page query prefill are outside the retained excerpt. No concrete API request body was captured.",
+            "normalization": [
+              "trim",
+              "lowercase",
+              "strip initial http:// or https://",
+              "strip trailing slashes"
+            ],
+            "normalization_line_start": 19,
+            "normalization_line_end": 48,
+            "client_requiredness": "nonempty and isValidDomain(host); later host.length > 5 and dot present",
+            "server_requiredness": "unknown"
+          },
+          "order_id": {
+            "kind": "literal",
+            "value": null,
+            "evidence": [
+              "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt"
+            ],
+            "line_start": 69,
+            "line_end": 69,
+            "status": "missing_current_definition_and_default",
+            "origin": null,
+            "default": null,
+            "client_sent": true,
+            "client_requiredness": "Unconditionally appended when the request is sent; no definition, default, or validation for order_id is retained.",
+            "server_requiredness": "unknown"
+          }
+        }
+      }
+    }
+  },
+  "sources": [
+    {
+      "path": "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/stage13-digicert-check-host-request.txt",
+      "original_path": "/opt/watch/reports/bug-hunters/evidence/stage13-high-value/digicert-check-host-request.txt",
+      "sha256": "917b2600b0df59536800cbf44b7578e985344a111e5162b360b3e69e187a0954",
+      "original_sha256": "917b2600b0df59536800cbf44b7578e985344a111e5162b360b3e69e187a0954",
+      "classification": "retained current checker JS excerpt, not full page or API exchange",
+      "source_url": "https://www.digicert.com/ssl-checker?host=example.com",
+      "excerpts": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": "SOURCE_PAGE: https://www.digicert.com/ssl-checker?host=example.com\nPAGE_STATUS: 200 browser UA (curl UA gets {\"ok\":true,\"msg\":\"healthy\"})\nOBSERVED_CLIENT_FLOW (inline page JS):"
+        },
+        {
+          "lines": [
+            19,
+            48
+          ],
+          "text": "\tlet host = hostEl?.value?.trim() || \"\";\n\tif (!host || host === \"\") {\n\t\thostEl?.classList.add(\"input-error\");\n\t\terrorEl.textContent = \"Please enter a domain\";\n\t\treturn;\n\t}\n\t\n\thost = host.toLowerCase();\n    // Remove http:// or https:// from the beginning\n    host = host.replace(/^https?:\\/\\//i, \"\");\n      \n    // Remove trailing slash(es)\n    host = host.replace(/\\/+$/, \"\");\n\t\n\tconsole.log(\"HostName Entered =>\"+host);\n\t\n\tif (!isValidDomain(host)) {\n\t  hostEl?.classList.add(\"input-error\");\n\t  errorEl.textContent = \"Please enter a valid domain (e.g. www.digicert.com).\";\n\t  return;\n\t}\n\n\thostEl?.classList.remove(\"input-error\");\n\terrorEl.textContent =\"\";\n\t\n\t\n\tvar message1 = 'Checking SSL chain...';\n\tvar message2 = 'Checking for common vulnerabilities...';\n\tvar r = Math.floor(Math.random()*1000);\n\tif (host.length > 5 && host.indexOf('.')!=-1){"
+        },
+        {
+          "lines": [
+            66,
+            69
+          ],
+          "text": "\t\tvar xhr = new XMLHttpRequest();\n\t\txhr.open(\"POST\", \"https://www.digicert.com/api/check-host.php\", true);\n\t\txhr.setRequestHeader(\"Content-Type\", \"application/x-www-form-urlencoded\");\n\t\tvar params = \"r=\" + encodeURIComponent(r) +\"&host=\" + encodeURIComponent(host) +\"&order_id=\" + encodeURIComponent(order_id);"
+        },
+        {
+          "lines": [
+            136,
+            145
+          ],
+          "text": "\t\txhr.send(params);\n\t}\n\treturn false;\n}\n\ndocument.addEventListener(\"DOMContentLoaded\", function() {\n    document.getElementById(\"hostname\").addEventListener(\"keyup\", function(event) {\n        if (event.key === \"Enter\") {\n            checkServerBoth();\n        }"
+        }
+      ]
+    },
+    {
+      "path": "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata-sources/legacy-checkhost.js",
+      "original_path": "/tmp/checkhost.js",
+      "sha256": "a69cede63bd2825469c11ec6e529d49b8007d9f309167f5b6ad7279b8f388563",
+      "original_sha256": "a69cede63bd2825469c11ec6e529d49b8007d9f309167f5b6ad7279b8f388563",
+      "classification": "legacy external checker JS; comment attributes it to www.digicert.com/help; fetch URL/status/date not retained",
+      "relevance": "Corroborates legacy DOM #host and #order_id lookup plus same generator/body fields. Does not establish current /ssl-checker order_id default.",
+      "excerpts": [
+        {
+          "lines": [
+            1,
+            3
+          ],
+          "text": "/*\n * Used by chainchecker www.digicert.com/help\n * */"
+        },
+        {
+          "lines": [
+            29,
+            49
+          ],
+          "text": "function checkServerWithVuln(vulnfield) {\n\tvar host = document.getElementById(\"host\").value;\n\tvar order_id = document.getElementById(\"order_id\").value;\n\tvar vulncheck = $(\"#\"+vulnfield).is(\":checked\");\n\n\tvar message1 = 'Checking SSL chain...';\n\tvar message2 = 'Checking for common vulnerabilities...';\n\n\tvar r = Math.floor(Math.random()*1000);\n\tif (host.length>5 && host.indexOf('.')!=-1)\n\t{\n\t\t$('#loadingMessage').html('<img src=\"/images/ajax-loader.gif\">'+message1);\n\t\t$('#loadingMessage').show();\n\t\t$('#results').fadeOut(400);\n\n\t\t$.ajax({\n\t\t\turl: \"/api/check-host.php\",\n\t\t\tglobal: false,\n\t\t\ttype: \"POST\",\n\t\t\tdata: {'r':r,'host':host,'order_id':order_id},\n\t\t\tdataType: \"html\","
+        }
+      ]
+    }
+  ],
+  "searched_sources": [
+    {
+      "location": "/opt/watch/reports/bug-hunters/evidence/stage13-high-value/digicert-check-host-request.txt",
+      "result": "Current inline JS excerpt; no order_id declaration/default, no API request/response."
+    },
+    {
+      "location": "/tmp",
+      "method": "Filename inventory for *full*,*check*,*ssl*,*stage13*,*.html,*.js and literal search check-host.php/function checkServerWithVuln in retained nonsecret public sources; no scripts were executed.",
+      "result": "Legacy /tmp/checkhost.js recovered. No full current /ssl-checker page/JS source found. Permission-denied unrelated temp directories were not entered."
+    },
+    {
+      "location": "/tmp/df3_b_fs,/tmp/df3_all.txt,/tmp/df4_all.txt,/tmp/df_www_q.txt,/tmp/df3_www.txt,/tmp/df4_b_ac,/tmp/df4_b_xv,/tmp/df4_u.txt,/tmp/df_www_dg,/tmp/df_www_aa,/tmp/df3_b_aa",
+      "result": "Historical crawl URL lists include empty order_id query values. Crawl-only GET URLs do not establish current POST defaults or server requiredness; not used for baseline."
+    },
+    {
+      "location": "/opt/watch/reports/bug-hunters/stage13-high-value-hunting-20261105.md,/opt/watch/reports/bug-hunters/stage14-high-value-ssrf-20261105.md,/opt/watch/bug-hunters/stage14-artifacts",
+      "result": "References only the current excerpt and explicitly synthetic fixture values. Synthetic r=123 and order_id=fixture were excluded."
+    },
+    {
+      "location": "local Watch MongoDB, read-only http/endpoints/urls records scoped to www.digicert.com checker paths",
+      "result": "No fullJS/source-body snapshot fields; API URL and endpoint are crawl metadata. x8 names are not request provenance and were excluded."
+    },
+    {
+      "location": "local Bughunt MongoDB, read-only http_observations and target_intel scoped to www.digicert.com /ssl-checker and /api/check-host.php",
+      "result": "No matching checker/page HTTP observation artifacts. Target intel only historical GET endpoint metadata."
+    }
+  ],
+  "established": {
+    "method": "POST",
+    "url": "https://www.digicert.com/api/check-host.php",
+    "content_type": "application/x-www-form-urlencoded",
+    "field_order": [
+      "r",
+      "host",
+      "order_id"
+    ],
+    "form_encoding": "Each value encoded with encodeURIComponent in current client JS.",
+    "r_generator": "Math.floor(Math.random()*1000)",
+    "r_range": [
+      0,
+      999
+    ],
+    "host_processing": "Current excerpt reads hostEl.value.trim(), lowercases, removes initial scheme and trailing slashes, rejects empty/invalid domain and gates length>5 plus dot.",
+    "response_handling": "Client inserts xhr.responseText into results.innerHTML. This proves client intent only."
+  },
+  "unknown": {
+    "current_order_id_origin": "Not retained",
+    "current_order_id_default": "Not retained; blank must not be guessed from legacy DOM lookup or crawl URLs.",
+    "server_requiredness": {
+      "r": "unknown",
+      "host": "unknown",
+      "order_id": "unknown"
+    },
+    "api_status_response_structure_and_processing": "Not observed",
+    "authentication_or_waf_behavior_of_exact_api": "Not observed",
+    "full_current_js_or_page": "Not located in searched retained sources",
+    "host_page_query_prefill": "Not proven by the retained excerpt; example.com is present only in source-page URL context."
+  },
+  "ready_for_exact_baseline": false,
+  "next_dependency": "Recover full current checker source or an actual observed baseline request after policy admission and cooldown expiry; do not invent order_id or reuse synthetic fixture values."
+}

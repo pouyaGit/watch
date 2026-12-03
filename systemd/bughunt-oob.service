@@ -1,0 +1,44 @@
+[Unit]
+Description=Watch task-scoped HTTP OOB callback receiver
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=openbot
+Group=openbot
+WorkingDirectory=/opt/watch/bug-hunters
+EnvironmentFile=-/etc/bughunt/agent.env
+EnvironmentFile=-/etc/bughunt/service.env
+Environment=BUGHUNT_OOB_PUBLIC_BASE_URL=http://169.58.88.249
+ExecStart=/opt/watch/bug-hunters/.venv/bin/uvicorn bughunt.oob_receiver:APP --host 0.0.0.0 --port 80 --workers 1 --no-access-log --log-level warning
+Restart=on-failure
+RestartSec=5s
+UMask=0027
+LimitNOFILE=256
+MemoryMax=256M
+NoNewPrivileges=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+PrivateDevices=yes
+PrivateTmp=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectProc=invisible
+ProcSubset=pid
+ReadOnlyPaths=/etc/bughunt/agent.env /etc/bughunt/service.env /etc/bughunt/broker.token
+ReadWritePaths=/opt/watch/reports/bug-hunters
+
+[Install]
+WantedBy=multi-user.target

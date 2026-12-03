@@ -1,0 +1,2148 @@
+{
+  "at": "2026-11-05T12:24:57.777720+00:00",
+  "paused": false,
+  "original_denial": {
+    "task_id": "T-20261105-fc20e1",
+    "endpoint": "https://www.digicert.com/order/order-1.php",
+    "method": "GET",
+    "status": "blocked_waf",
+    "test_validity": {
+      "version": "hunter-test-validity-v1",
+      "category": "WATCH_ENRICHMENT",
+      "status": "BLOCKED_BEFORE_EVALUATION",
+      "request_executed": true,
+      "security_behavior_reached": false,
+      "hypothesis_evaluated": false,
+      "meaningful_negative": false,
+      "blocked_before_evaluation": true,
+      "inconclusive": false,
+      "insufficient_evidence": false,
+      "candidate": false,
+      "coverage_eligible": false,
+      "coverage_outcome": "waf_block",
+      "method": "GET",
+      "observed_inputs": [],
+      "reasons": [
+        "blocked_waf"
+      ],
+      "required_evidence": []
+    },
+    "result": {
+      "status": "blocked_waf",
+      "summary": "BLOCKED_WAF: www.digicert.com/order/order-1.php -> HTTP 200 text/html 'Request unsuccessful. Incapsula incident ID: 608000401260171950-...' (222ms); Imperva block stub under a 200 status, app never reached, 1 request",
+      "confidence": 0.95,
+      "evidence": [
+        "/opt/watch/reports/bug-hunters/evidence/intel/20261105T081259676661-bbec61a8.txt"
+      ],
+      "details": {
+        "baseline_request": "GET https://www.digicert.com/order/order-1.php",
+        "test_request": "GET ... (same read-only observation; no probe)",
+        "actual_response": "HTTP 200, Content-Type text/html, no title, body 'Request unsuccessful. Incapsula incident ID: 608000401260171950-1547235902267329073', 222 ms, no Location.",
+        "expected_behavior": "A PHP order page should either serve the order UI (gated by session) or return a normal 403/404; a WAF should return an unambiguous denial",
+        "observed_behavior": "Imperva/Incapsula answered with its block stub - 'Request unsuccessful. Incapsula incident ID: ...' - but under an HTTP 200 status. So this is a WAF block, not a successful response: the body is the vendor's incident page, no DigiCert content, no order UI, no redirect. The harness flagged waf_blocked=true yet treated the status as endpoint-valid; the body makes the vendor clear. Any scraper or health check that keys on status alone would misread this as success.",
+        "test_coverage": "discovery only: single read-only GET, 1 request; stopped at the first denial per HTTP_WAF_POLICY. No payloads, no parameter variation, no UA comparison, no auth, no retry.",
+        "stop_reason": "BLOCKED_WAF - Imperva/Incapsula block stub with incident ID 608000401260171950-1547235902267329073, returned under status 200. Application never reached, so /order/order-1.php cannot be judged",
+        "conclusion": "BLOCKED_WAF",
+        "confidence": 0.95,
+        "request_count": 1,
+        "observed_parameters": [],
+        "authentication_required": false,
+        "notes": "worth remembering: digicert.com's Imperva returns 200 + Incapsula body for this path family, so status-code-only triage misfires. Also the .php order path looks like a legacy route that may not exist on the current stack - untestable from here either way",
+        "evidence_path": "/opt/watch/reports/bug-hunters/evidence/intel/20261105T081259676661-bbec61a8.txt"
+      },
+      "at": "2026-11-05 08:13:07.688000",
+      "agent_id": "agent-8d487340-3ade-4433-b068-a7636334c380",
+      "tested": null,
+      "validation": null,
+      "validation_outcome": "BLOCKED_WAF",
+      "conclusion": "BLOCKED_WAF",
+      "original_conclusion": "BLOCKED_WAF",
+      "test_validity": {
+        "version": "hunter-test-validity-v1",
+        "category": "WATCH_ENRICHMENT",
+        "status": "BLOCKED_BEFORE_EVALUATION",
+        "request_executed": true,
+        "security_behavior_reached": false,
+        "hypothesis_evaluated": false,
+        "meaningful_negative": false,
+        "blocked_before_evaluation": true,
+        "inconclusive": false,
+        "insufficient_evidence": false,
+        "candidate": false,
+        "coverage_eligible": false,
+        "coverage_outcome": "waf_block",
+        "method": "GET",
+        "observed_inputs": [],
+        "reasons": [
+          "blocked_waf"
+        ],
+        "required_evidence": []
+      },
+      "coverage_interpretation": "BLOCKED_BEFORE_EVALUATION",
+      "coverage_eligible": false,
+      "coverage_outcome": "waf_block",
+      "result_contract": {
+        "kind": "stopped",
+        "required": [
+          "observed_behavior",
+          "test_coverage",
+          "stop_reason",
+          "confidence"
+        ],
+        "missing": [],
+        "complete": true,
+        "baseline_request": "GET https://www.digicert.com/order/order-1.php",
+        "test_request": "GET ... (same read-only observation; no probe)",
+        "actual_response": "HTTP 200, Content-Type text/html, no title, body 'Request unsuccessful. Incapsula incident ID: 608000401260171950-1547235902267329073', 222 ms, no Location.",
+        "expected_behavior": "A PHP order page should either serve the order UI (gated by session) or return a normal 403/404; a WAF should return an unambiguous denial",
+        "observed_behavior": "Imperva/Incapsula answered with its block stub - 'Request unsuccessful. Incapsula incident ID: ...' - but under an HTTP 200 status. So this is a WAF block, not a successful response: the body is the vendor's incident page, no DigiCert content, no order UI, no redirect. The harness flagged waf_blocked=true yet treated the status as endpoint-valid; the body makes the vendor clear. Any scraper or health check that keys on status alone would misread this as success.",
+        "test_coverage": "discovery only: single read-only GET, 1 request; stopped at the first denial per HTTP_WAF_POLICY. No payloads, no parameter variation, no UA comparison, no auth, no retry.",
+        "conclusion": "BLOCKED_WAF",
+        "confidence": 0.95
+      },
+      "evidence_criterion": null,
+      "evidence_audit": {
+        "files": 1,
+        "bytes": 708,
+        "request_lines": 1,
+        "status_lines": 1,
+        "request_words": 0,
+        "structured_requests": 0,
+        "request_count": 1,
+        "tested": true,
+        "tested_with_evidence": true,
+        "criterion": "TESTED_WITH_EVIDENCE",
+        "blocked_waf": true,
+        "rate_limited": false
+      }
+    }
+  },
+  "original_http_evidence": "TIMESTAMP: 2026-11-05T08:12:59.454159+00:00\nREQUEST: GET https://www.digicert.com/order/order-1.php\nUSER_AGENT: curl/8.5.0\nTRANSPORT: python-requests/2.34.2\nELAPSED_MS: 222\nSTATUS: 200\nHEADERS: {\"Content-Type\": \"text/html\", \"X-Iinfo\": \"49-394390855-0 NNNN RT(1793866379522 118) q(0 -1 -1 -1) r(0 -1) B12(14,0,0) U12\"}\nTITLE: \nBODY_SHA256: a330fd643ceae6b1b13733bc98de813efda49ad42e35b74750be6f8a193b2233\nDIAGNOSIS: {\"kind\": \"BLOCKED_WAF\", \"vendor\": \"imperva\", \"signals\": [\"imperva_incident\"], \"stop\": true, \"application_reached\": false}\nBODY_EXCERPT:  Request unsuccessful. Incapsula incident ID: 608000401260171950-1547235902267329073 \nREQUEST_COUNT: 1\nCOMPARISON_PERFORMED: False\nSTOP_REASON: BLOCKED_WAF\n",
+  "active_digicert_cooldown": {
+    "_id": "6aec3a8bb6787b4e207ce9d4",
+    "key": "3c94d4054ef2eea457712050856c181d78b24c96",
+    "at": "2026-11-05 08:13:07.692000",
+    "category": "*",
+    "host": "www.digicert.com",
+    "outcome": "waf_block",
+    "path": "*",
+    "program": "digicert",
+    "task_id": "T-20261105-fc20e1",
+    "tested": false,
+    "until": "2026-11-06 08:13:07.692000"
+  },
+  "check_host_intel": [],
+  "check_host_http_observation_count": 0,
+  "check_host_tasks": [
+    {
+      "task_id": "T-20261105-ccb361",
+      "method": "POST",
+      "category": "WATCH_ENRICHMENT",
+      "metadata": {
+        "stage": 14,
+        "candidate_id": "C-a055cad0fd707c0a4704",
+        "candidate_status": "referenced_unverified",
+        "discovery_for": "WATCH_SSRF",
+        "test_location": "body",
+        "test_input_type": "hostname",
+        "blocked_by": [
+          "active_host_cooldown",
+          "api_response_not_observed",
+          "order_id_definition_not_retained",
+          "broker_anonymous_post_unavailable",
+          "hostname_http_oob_compatibility_unproven"
+        ],
+        "next_eligible_at": "2026-11-06 08:13:07.692000",
+        "source_evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/stage13-high-value/digicert-check-host-request.txt"
+        ],
+        "baseline_host": "example.com",
+        "request_content_type": "application/x-www-form-urlencoded",
+        "observed_client_fields": [
+          "r",
+          "host",
+          "order_id"
+        ],
+        "target_requests_sent": 0,
+        "callback_allocated": false
+      },
+      "status": "queued"
+    }
+  ],
+  "readiness": {
+    "at": "2026-11-05T12:24:57.903768+00:00",
+    "anonymous_hunting_available": true,
+    "usable_authenticated_sessions": 0,
+    "single_account_discovery_ready": [],
+    "two_account_comparison_ready": [],
+    "observed_owned_resources": 0,
+    "hunt_ready_programs": [
+      "dell",
+      "digicert",
+      "indeed",
+      "wien"
+    ],
+    "broker": {
+      "reachable": true,
+      "capabilities": {
+        "dell_profile_identity_v1": true,
+        "dell_recovery_v1": true,
+        "dell_profile_identity_v2": true,
+        "dell_identity_operations_v1": true,
+        "dell_inline_profile_identity_v3": true,
+        "dell_identity_lifecycle_v2": true,
+        "dell_state_writeback_v1": "dell-state-writeback-v1",
+        "dell_authenticated_resource_evidence_v1": "dell-resource-evidence-v1",
+        "dell_resource_ref_execution_v1": "dell-resource-ref-execution-v1",
+        "broker_login_error_classification_v1": "broker-login-errors-v1"
+      }
+    },
+    "programs": {
+      "dell": {
+        "level": "NO_USABLE_SESSION",
+        "anonymous_ready": true,
+        "usable_sessions": 0,
+        "single_ready": false,
+        "two_ready": false,
+        "owned_resources": 0,
+        "qualified_hypotheses": {
+          "total": 0,
+          "idor": 0,
+          "business_logic": 0,
+          "two_principal": 0,
+          "single_principal": 0
+        },
+        "last_actual_hunter_execution": {
+          "task_id": "T-20261105-62257d",
+          "at": "2026-11-05T11:54:52.393000",
+          "category": "WATCH_XSS"
+        },
+        "blocked_lanes": {
+          "anonymous": null,
+          "single_principal": "NO_USABLE_SESSION: no verified active dell session is available",
+          "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+          "anonymous_categories": null
+        }
+      },
+      "digicert": {
+        "level": "NO_USABLE_SESSION",
+        "anonymous_ready": true,
+        "usable_sessions": 0,
+        "single_ready": false,
+        "two_ready": false,
+        "owned_resources": 0,
+        "qualified_hypotheses": {
+          "total": 0,
+          "idor": 0,
+          "business_logic": 0,
+          "two_principal": 0,
+          "single_principal": 0
+        },
+        "last_actual_hunter_execution": {
+          "task_id": "T-20261105-0d1ee8",
+          "at": "2026-11-05T06:19:38.237000",
+          "category": "WATCH_IDOR_BAC"
+        },
+        "blocked_lanes": {
+          "anonymous": null,
+          "single_principal": "NO_USABLE_SESSION: no verified active digicert session is available",
+          "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+          "anonymous_categories": null
+        }
+      },
+      "indeed": {
+        "level": "NO_USABLE_SESSION",
+        "anonymous_ready": true,
+        "usable_sessions": 0,
+        "single_ready": false,
+        "two_ready": false,
+        "owned_resources": 0,
+        "qualified_hypotheses": {
+          "total": 0,
+          "idor": 0,
+          "business_logic": 0,
+          "two_principal": 0,
+          "single_principal": 0
+        },
+        "last_actual_hunter_execution": {
+          "task_id": "T-20261104-29b7ec",
+          "at": "2026-11-04T09:48:13.598000",
+          "category": "WATCH_XSS"
+        },
+        "blocked_lanes": {
+          "anonymous": null,
+          "single_principal": "NO_USABLE_SESSION: no verified active indeed session is available",
+          "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+          "anonymous_categories": null
+        }
+      },
+      "wien": {
+        "level": "NO_USABLE_SESSION",
+        "anonymous_ready": true,
+        "usable_sessions": 0,
+        "single_ready": false,
+        "two_ready": false,
+        "owned_resources": 0,
+        "qualified_hypotheses": {
+          "total": 0,
+          "idor": 0,
+          "business_logic": 0,
+          "two_principal": 0,
+          "single_principal": 0
+        },
+        "last_actual_hunter_execution": {
+          "task_id": "T-20261105-ce2171",
+          "at": "2026-11-05T11:47:24.045000",
+          "category": "WATCH_INJECTION"
+        },
+        "blocked_lanes": {
+          "anonymous": null,
+          "single_principal": "NO_USABLE_SESSION: no verified active wien session is available",
+          "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+          "anonymous_categories": null
+        }
+      }
+    }
+  },
+  "health": {
+    "resource_guard": {
+      "at": "2026-11-05 12:24:42.260000",
+      "mem_available_kib": 1818616,
+      "swap_used_kib": 5288140,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 5928394752,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3009160
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2039260
+        }
+      ],
+      "memory_psi": "some avg10=0.00 avg60=0.01 avg300=0.04 total=1126858068\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=881609003\n",
+      "swap_in_pages_delta": 7297,
+      "swap_out_pages_delta": 0,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "dispatch_ceiling": 1
+    },
+    "mongo": "ok",
+    "queue": {
+      "counts": {
+        "blocked_waf": 124,
+        "completed": 414,
+        "failed": 218,
+        "blocked_auth": 2,
+        "blocked_rate_limit": 9,
+        "queued": 4,
+        "needs_review": 232,
+        "assigned": 1
+      },
+      "open": 239,
+      "running": 0,
+      "assigned": 1,
+      "blocked_auth": 2,
+      "blocked_waf": 124,
+      "blocked_rate_limit": 9,
+      "blocked": 135,
+      "needs_review": 232,
+      "completed": 414,
+      "completed_tested": 102,
+      "completed_untested": 295,
+      "hypothesis_required": 0,
+      "failed": 218
+    },
+    "broker": "ok",
+    "openbot.service": "active",
+    "watch-api.service": "active",
+    "watch-heavy.service": "active",
+    "disk_free_gb": 50.9,
+    "loadavg": [
+      "3.75",
+      "3.44",
+      "3.27"
+    ],
+    "hunting": {
+      "at": "2026-11-05T12:24:57.973645+00:00",
+      "window_hours": 24,
+      "status": "DEGRADED",
+      "paused": false,
+      "pause": {
+        "paused": false,
+        "resumed_at": "2026-11-03T05:46:07.503791+00:00",
+        "resumed_by": "codex-production-restore",
+        "resume_reason": "Owner-authorized 24/7 Hunting restore after 2026-11-03 paused-queue audit"
+      },
+      "tasks_started": 20,
+      "tasks_completed_with_evidence": 19,
+      "running_hunters": 0,
+      "running_tasks": [],
+      "blocked_tasks": 2,
+      "candidate_findings": 0,
+      "confirmed_findings": 0,
+      "last_real_hunting_activity": "2026-11-05T11:54:52.393000",
+      "last_real_hunting_task": "T-20261105-62257d",
+      "anonymous_hunting_available": true,
+      "usable_authenticated_sessions": 0,
+      "single_account_discovery_ready": [],
+      "two_account_comparison_ready": [],
+      "observed_owned_resources": 0,
+      "qualified_hypotheses": {
+        "idor": 0,
+        "business_logic": 0,
+        "two_principal": 0,
+        "single_principal": 0,
+        "total": 0
+      },
+      "readiness": {
+        "at": "2026-11-05T12:24:58.101885+00:00",
+        "anonymous_hunting_available": true,
+        "usable_authenticated_sessions": 0,
+        "single_account_discovery_ready": [],
+        "two_account_comparison_ready": [],
+        "observed_owned_resources": 0,
+        "hunt_ready_programs": [
+          "dell",
+          "digicert",
+          "indeed",
+          "wien"
+        ],
+        "broker": {
+          "reachable": true,
+          "capabilities": {
+            "dell_profile_identity_v1": true,
+            "dell_recovery_v1": true,
+            "dell_profile_identity_v2": true,
+            "dell_identity_operations_v1": true,
+            "dell_inline_profile_identity_v3": true,
+            "dell_identity_lifecycle_v2": true,
+            "dell_state_writeback_v1": "dell-state-writeback-v1",
+            "dell_authenticated_resource_evidence_v1": "dell-resource-evidence-v1",
+            "dell_resource_ref_execution_v1": "dell-resource-ref-execution-v1",
+            "broker_login_error_classification_v1": "broker-login-errors-v1"
+          }
+        },
+        "programs": {
+          "dell": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": true,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261105-62257d",
+              "at": "2026-11-05T11:54:52.393000",
+              "category": "WATCH_XSS"
+            },
+            "blocked_lanes": {
+              "anonymous": null,
+              "single_principal": "NO_USABLE_SESSION: no verified active dell session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          },
+          "digicert": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": true,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261105-0d1ee8",
+              "at": "2026-11-05T06:19:38.237000",
+              "category": "WATCH_IDOR_BAC"
+            },
+            "blocked_lanes": {
+              "anonymous": null,
+              "single_principal": "NO_USABLE_SESSION: no verified active digicert session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          },
+          "indeed": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": true,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261104-29b7ec",
+              "at": "2026-11-04T09:48:13.598000",
+              "category": "WATCH_XSS"
+            },
+            "blocked_lanes": {
+              "anonymous": null,
+              "single_principal": "NO_USABLE_SESSION: no verified active indeed session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          },
+          "wien": {
+            "level": "NO_USABLE_SESSION",
+            "anonymous_ready": true,
+            "usable_sessions": 0,
+            "single_ready": false,
+            "two_ready": false,
+            "owned_resources": 0,
+            "qualified_hypotheses": {
+              "total": 0,
+              "idor": 0,
+              "business_logic": 0,
+              "two_principal": 0,
+              "single_principal": 0
+            },
+            "last_actual_hunter_execution": {
+              "task_id": "T-20261105-ce2171",
+              "at": "2026-11-05T11:47:24.045000",
+              "category": "WATCH_INJECTION"
+            },
+            "blocked_lanes": {
+              "anonymous": null,
+              "single_principal": "NO_USABLE_SESSION: no verified active wien session is available",
+              "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+              "anonymous_categories": null
+            }
+          }
+        }
+      }
+    },
+    "hunting_status": "DEGRADED",
+    "readiness": {
+      "at": "2026-11-05T12:24:58.208351+00:00",
+      "anonymous_hunting_available": true,
+      "usable_authenticated_sessions": 0,
+      "single_account_discovery_ready": [],
+      "two_account_comparison_ready": [],
+      "observed_owned_resources": 0,
+      "hunt_ready_programs": [
+        "dell",
+        "digicert",
+        "indeed",
+        "wien"
+      ],
+      "broker": {
+        "reachable": true,
+        "capabilities": {
+          "dell_profile_identity_v1": true,
+          "dell_recovery_v1": true,
+          "dell_profile_identity_v2": true,
+          "dell_identity_operations_v1": true,
+          "dell_inline_profile_identity_v3": true,
+          "dell_identity_lifecycle_v2": true,
+          "dell_state_writeback_v1": "dell-state-writeback-v1",
+          "dell_authenticated_resource_evidence_v1": "dell-resource-evidence-v1",
+          "dell_resource_ref_execution_v1": "dell-resource-ref-execution-v1",
+          "broker_login_error_classification_v1": "broker-login-errors-v1"
+        }
+      },
+      "programs": {
+        "dell": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": true,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261105-62257d",
+            "at": "2026-11-05T11:54:52.393000",
+            "category": "WATCH_XSS"
+          },
+          "blocked_lanes": {
+            "anonymous": null,
+            "single_principal": "NO_USABLE_SESSION: no verified active dell session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        },
+        "digicert": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": true,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261105-0d1ee8",
+            "at": "2026-11-05T06:19:38.237000",
+            "category": "WATCH_IDOR_BAC"
+          },
+          "blocked_lanes": {
+            "anonymous": null,
+            "single_principal": "NO_USABLE_SESSION: no verified active digicert session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        },
+        "indeed": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": true,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261104-29b7ec",
+            "at": "2026-11-04T09:48:13.598000",
+            "category": "WATCH_XSS"
+          },
+          "blocked_lanes": {
+            "anonymous": null,
+            "single_principal": "NO_USABLE_SESSION: no verified active indeed session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        },
+        "wien": {
+          "level": "NO_USABLE_SESSION",
+          "anonymous_ready": true,
+          "usable_sessions": 0,
+          "single_ready": false,
+          "two_ready": false,
+          "owned_resources": 0,
+          "qualified_hypotheses": {
+            "total": 0,
+            "idor": 0,
+            "business_logic": 0,
+            "two_principal": 0,
+            "single_principal": 0
+          },
+          "last_actual_hunter_execution": {
+            "task_id": "T-20261105-ce2171",
+            "at": "2026-11-05T11:47:24.045000",
+            "category": "WATCH_INJECTION"
+          },
+          "blocked_lanes": {
+            "anonymous": null,
+            "single_principal": "NO_USABLE_SESSION: no verified active wien session is available",
+            "two_principal": "NO_USABLE_SESSION: two independent verified sessions are required",
+            "anonymous_categories": null
+          }
+        }
+      }
+    }
+  },
+  "resource_samples": [
+    {
+      "at": "2026-11-05 12:24:42.260000",
+      "mem_available_kib": 1818616,
+      "swap_used_kib": 5288140,
+      "swap_in_pages": 25573555,
+      "swap_out_pages": 27989938,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 5928394752,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3009160
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2039260
+        }
+      ],
+      "memory_psi": "some avg10=0.00 avg60=0.01 avg300=0.04 total=1126858068\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=881609003\n",
+      "memory_psi_full_avg10": 0.0,
+      "swap_in_pages_delta": 7297,
+      "swap_out_pages_delta": 0,
+      "tabs": 2,
+      "nondefault_browser_contexts": 0,
+      "browser_contexts_including_default": 1,
+      "queue": {
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 414,
+          "blocked_waf": 124,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "open": 238,
+        "running": 0,
+        "assigned": 0,
+        "blocked_auth": 2,
+        "blocked_waf": 124,
+        "blocked_rate_limit": 9,
+        "blocked": 135,
+        "needs_review": 232,
+        "completed": 414,
+        "completed_tested": 102,
+        "completed_untested": 295,
+        "hypothesis_required": 0,
+        "failed": 218
+      },
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:21:34.883000",
+      "mem_available_kib": 1998700,
+      "swap_used_kib": 5319116,
+      "swap_in_pages": 25566258,
+      "swap_out_pages": 27989938,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 5872447488,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 2975448
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2012572
+        }
+      ],
+      "memory_psi": "some avg10=0.00 avg60=0.12 avg300=0.09 total=1126759411\nfull avg10=0.00 avg60=0.09 avg300=0.06 total=881535204\n",
+      "memory_psi_full_avg10": 0.0,
+      "swap_in_pages_delta": 8660,
+      "swap_out_pages_delta": 108294,
+      "tabs": 2,
+      "nondefault_browser_contexts": 0,
+      "browser_contexts_including_default": 1,
+      "queue": {
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 413,
+          "blocked_waf": 124,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "open": 238,
+        "running": 0,
+        "assigned": 0,
+        "blocked_auth": 2,
+        "blocked_waf": 124,
+        "blocked_rate_limit": 9,
+        "blocked": 135,
+        "needs_review": 232,
+        "completed": 413,
+        "completed_tested": 102,
+        "completed_untested": 294,
+        "hypothesis_required": 0,
+        "failed": 218
+      },
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:18:28.514000",
+      "mem_available_kib": 1464084,
+      "swap_used_kib": 5258984,
+      "swap_in_pages": 25557598,
+      "swap_out_pages": 27881644,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6347390976,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3171628
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2219580
+        }
+      ],
+      "memory_psi": "some avg10=0.00 avg60=0.03 avg300=0.00 total=1126065979\nfull avg10=0.00 avg60=0.02 avg300=0.00 total=880934490\n",
+      "memory_psi_full_avg10": 0.0,
+      "swap_in_pages_delta": 1171,
+      "swap_out_pages_delta": 9835,
+      "tabs": 2,
+      "nondefault_browser_contexts": 0,
+      "browser_contexts_including_default": 1,
+      "queue": {
+        "counts": {
+          "running": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 413,
+          "blocked_waf": 122,
+          "blocked_rate_limit": 9,
+          "queued": 5
+        },
+        "open": 240,
+        "running": 1,
+        "assigned": 0,
+        "blocked_auth": 2,
+        "blocked_waf": 122,
+        "blocked_rate_limit": 9,
+        "blocked": 133,
+        "needs_review": 232,
+        "completed": 413,
+        "completed_tested": 102,
+        "completed_untested": 294,
+        "hypothesis_required": 0,
+        "failed": 218
+      },
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:17:35.861000",
+      "mem_available_kib": 1444404,
+      "swap_used_kib": 5271968,
+      "swap_in_pages": 25556427,
+      "swap_out_pages": 27871809,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6308564992,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3152320
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2232928
+        }
+      ],
+      "memory_psi": "some avg10=0.08 avg60=0.03 avg300=0.00 total=1126006688\nfull avg10=0.08 avg60=0.02 avg300=0.00 total=880885000\n",
+      "memory_psi_full_avg10": 0.08,
+      "swap_in_pages_delta": 430,
+      "swap_out_pages_delta": 11048,
+      "tabs": 2,
+      "nondefault_browser_contexts": 0,
+      "browser_contexts_including_default": 1,
+      "queue": {
+        "counts": {
+          "assigned": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 413,
+          "blocked_waf": 122,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "open": 239,
+        "running": 0,
+        "assigned": 1,
+        "blocked_auth": 2,
+        "blocked_waf": 122,
+        "blocked_rate_limit": 9,
+        "blocked": 133,
+        "needs_review": 232,
+        "completed": 413,
+        "completed_tested": 102,
+        "completed_untested": 294,
+        "hypothesis_required": 0,
+        "failed": 218
+      },
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:17:16.100000",
+      "mem_available_kib": 1462620,
+      "swap_used_kib": 5232536,
+      "swap_in_pages": 25555997,
+      "swap_out_pages": 27860761,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6345895936,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3166872
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2248296
+        }
+      ],
+      "memory_psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=1125965992\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=880847438\n",
+      "memory_psi_full_avg10": 0.0,
+      "swap_in_pages_delta": 3634,
+      "swap_out_pages_delta": 6782,
+      "tabs": 2,
+      "nondefault_browser_contexts": 0,
+      "browser_contexts_including_default": 1,
+      "queue": {
+        "counts": {
+          "blocked_waf": 122,
+          "completed": 413,
+          "failed": 218,
+          "blocked_auth": 2,
+          "blocked_rate_limit": 9,
+          "queued": 4,
+          "needs_review": 232
+        },
+        "open": 238,
+        "running": 0,
+        "assigned": 0,
+        "blocked_auth": 2,
+        "blocked_waf": 122,
+        "blocked_rate_limit": 9,
+        "blocked": 133,
+        "needs_review": 232,
+        "completed": 413,
+        "completed_tested": 102,
+        "completed_untested": 294,
+        "hypothesis_required": 0,
+        "failed": 218
+      },
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:15:26.522000",
+      "mem_available_kib": 1524216,
+      "swap_used_kib": 5211320,
+      "swap_in_pages": 25552363,
+      "swap_out_pages": 27853979,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6241169408,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3149220
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2247120
+        }
+      ],
+      "memory_psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=1125911682\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=880799449\n",
+      "memory_psi_full_avg10": 0.0,
+      "swap_in_pages_delta": 6194,
+      "swap_out_pages_delta": 12065,
+      "tabs": 2,
+      "nondefault_browser_contexts": 0,
+      "browser_contexts_including_default": 1,
+      "queue": {
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 217,
+          "completed": 413,
+          "blocked_waf": 122,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "open": 238,
+        "running": 0,
+        "assigned": 0,
+        "blocked_auth": 2,
+        "blocked_waf": 122,
+        "blocked_rate_limit": 9,
+        "blocked": 133,
+        "needs_review": 232,
+        "completed": 413,
+        "completed_tested": 102,
+        "completed_untested": 294,
+        "hypothesis_required": 0,
+        "failed": 217
+      },
+      "dispatch_ceiling": 1
+    },
+    {
+      "at": "2026-11-05 12:12:23.618000",
+      "mem_available_kib": 1563388,
+      "swap_used_kib": 5172216,
+      "swap_in_pages": 25546169,
+      "swap_out_pages": 27841914,
+      "global_oom_kill": 28,
+      "openbot_oom_kill": 0,
+      "openbot_memory_current": 6319644672,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3146168
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 2242744
+        }
+      ],
+      "memory_psi": "some avg10=0.06 avg60=0.06 avg300=0.01 total=1125784118\nfull avg10=0.06 avg60=0.06 avg300=0.01 total=880679460\n",
+      "memory_psi_full_avg10": 0.06,
+      "swap_in_pages_delta": 10194,
+      "swap_out_pages_delta": 3343,
+      "tabs": 2,
+      "nondefault_browser_contexts": 0,
+      "browser_contexts_including_default": 1,
+      "queue": {
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 217,
+          "completed": 413,
+          "blocked_waf": 121,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "open": 238,
+        "running": 0,
+        "assigned": 0,
+        "blocked_auth": 2,
+        "blocked_waf": 121,
+        "blocked_rate_limit": 9,
+        "blocked": 132,
+        "needs_review": 232,
+        "completed": 413,
+        "completed_tested": 102,
+        "completed_untested": 294,
+        "hypothesis_required": 0,
+        "failed": 217
+      },
+      "dispatch_ceiling": 1
+    }
+  ],
+  "scheduler_states": {
+    "last_tick_summary": {
+      "at": "2026-11-05T12:24:42.248569+00:00",
+      "dispatched": 1,
+      "finished": 1,
+      "notifications": 0
+    },
+    "last_fallback_tick_at": null,
+    "last_tick_at": "2026-11-05 12:17:35.851000",
+    "last_maintenance_tick_at": null,
+    "capacity_last": {
+      "snapshot_id": "S-20261105T122442-bdbc90",
+      "snapshot_at": "2026-11-05T12:24:42.494804+00:00",
+      "available_roles": [
+        "WATCH_BUSINESS_LOGIC",
+        "WATCH_FILE_UPLOAD",
+        "WATCH_IDOR_BAC",
+        "WATCH_INJECTION",
+        "WATCH_MASS_ASSIGNMENT",
+        "WATCH_SSRF",
+        "WATCH_XSS"
+      ],
+      "filter_counts": {
+        "wien": {
+          "normal_priority": {
+            "endpoints_seen": 3350,
+            "noise_or_missing_host": 2939,
+            "static_asset": 65,
+            "host_cooldown": 346
+          },
+          "lower_priority": {
+            "endpoints_seen": 2383,
+            "noise_or_missing_host": 1868,
+            "static_asset": 65,
+            "host_cooldown": 386,
+            "category_hypotheses": 49,
+            "execution_dedup:needs_review_manual": 6,
+            "quality:low_existence_confidence": 31,
+            "quality:endpoint_not_verified": 28,
+            "quality:auth_context_missing": 9,
+            "discovery_already_attempted": 28,
+            "execution_dedup:failed_manual": 2,
+            "no_semantic_signal": 16,
+            "quality:functionality_unknown": 17,
+            "quality:upload_surface_not_observed": 1,
+            "execution_dedup:tested_with_evidence": 4,
+            "execution_dedup:incomplete_terminal": 1,
+            "coverage_cooldown": 1,
+            "quality:endpoint_not_found": 3,
+            "observed_waf_or_not_found": 3,
+            "quality:fresh_access_denial": 2,
+            "auth_session_missing": 4,
+            "auth_deferred_persisted": 4
+          }
+        },
+        "indeed": {
+          "normal_priority": {
+            "endpoints_seen": 20134,
+            "host_cooldown": 17628,
+            "noise_or_missing_host": 389,
+            "no_semantic_signal": 944,
+            "no_observed_input": 38,
+            "category_hypotheses": 42,
+            "quality:low_existence_confidence": 36,
+            "quality:endpoint_not_verified": 13,
+            "quality:functionality_unknown": 13,
+            "discovery_already_attempted": 11,
+            "static_asset": 1091,
+            "quality:endpoint_not_found": 23,
+            "quality:auth_context_missing": 6,
+            "observed_waf_or_not_found": 24,
+            "quality:waf_blocked_observation": 19,
+            "quality:fresh_access_denial": 20,
+            "discovery_required": 1,
+            "execution_dedup:tested_with_evidence": 2,
+            "static_like_without_strong_input": 1,
+            "execution_dedup:needs_review_manual": 2,
+            "auth_session_missing": 1,
+            "auth_deferred_persisted": 1,
+            "below_min_priority": 1,
+            "no_available_specialist": 1
+          },
+          "lower_priority": {
+            "endpoints_seen": 20115,
+            "host_cooldown": 17615,
+            "noise_or_missing_host": 388,
+            "no_semantic_signal": 939,
+            "no_observed_input": 38,
+            "category_hypotheses": 42,
+            "quality:low_existence_confidence": 36,
+            "quality:endpoint_not_verified": 13,
+            "quality:functionality_unknown": 13,
+            "discovery_already_attempted": 11,
+            "static_asset": 1091,
+            "quality:endpoint_not_found": 23,
+            "quality:auth_context_missing": 6,
+            "observed_waf_or_not_found": 24,
+            "quality:waf_blocked_observation": 19,
+            "quality:fresh_access_denial": 20,
+            "discovery_required": 2,
+            "execution_dedup:tested_with_evidence": 2,
+            "static_like_without_strong_input": 1,
+            "execution_dedup:needs_review_manual": 2,
+            "auth_session_missing": 1,
+            "auth_deferred_persisted": 1,
+            "no_available_specialist": 1
+          }
+        },
+        "digicert": {
+          "normal_priority": {
+            "endpoints_seen": 459,
+            "noise_or_missing_host": 42,
+            "static_asset": 43,
+            "host_cooldown": 277,
+            "no_semantic_signal": 30,
+            "no_available_specialist": 17,
+            "category_hypotheses": 43,
+            "execution_dedup:tested_with_evidence": 2,
+            "execution_dedup:failed_manual": 7,
+            "execution_dedup:needs_review_manual": 3,
+            "no_observed_input": 10,
+            "quality:low_existence_confidence": 24,
+            "quality:endpoint_not_verified": 13,
+            "quality:auth_context_missing": 22,
+            "below_min_priority": 2,
+            "quality:endpoint_not_found": 11,
+            "quality:fresh_access_denial": 7,
+            "quality:observed_request_input_missing": 1,
+            "observed_waf_or_not_found": 11,
+            "quality:object_identifier_not_observed": 2,
+            "quality:upload_surface_not_observed": 1,
+            "auth_session_missing": 7,
+            "auth_deferred_persisted": 7,
+            "discovery_already_attempted": 3,
+            "discovery_required": 8,
+            "quality:functionality_unknown": 1
+          }
+        },
+        "dell": {
+          "normal_priority": {
+            "endpoints_seen": 97,
+            "category_hypotheses": 72,
+            "quality:low_existence_confidence": 72,
+            "quality:endpoint_not_verified": 72,
+            "quality:auth_context_missing": 72,
+            "discovery_required": 72,
+            "static_asset": 6,
+            "host_cooldown": 18,
+            "no_available_specialist": 1
+          }
+        }
+      },
+      "scan_offsets": {
+        "wien": 8732,
+        "indeed": 7555,
+        "digicert": 143,
+        "dell": 17991
+      },
+      "ready_before": 4,
+      "ready_target": 8,
+      "slots": 1,
+      "selected": 5,
+      "created": [],
+      "created_items": [],
+      "selected_items": [
+        {
+          "program": "indeed",
+          "candidate_id": "C-e9fa2063d3f3f2478d8c",
+          "host": "hu.indeed.com",
+          "path": "/jobs",
+          "category": "WATCH_XSS",
+          "requires_auth": false,
+          "priority": 45
+        },
+        {
+          "program": "digicert",
+          "candidate_id": "C-2c3ea149d2f5cf418267",
+          "host": "dev.digicert.com",
+          "path": "/api-reference/api/v1/audit-log/cursor",
+          "category": "WATCH_IDOR_BAC",
+          "requires_auth": true,
+          "priority": 45
+        },
+        {
+          "program": "dell",
+          "candidate_id": "C-d60c2a4b40ecff579c0c",
+          "host": "downloads.dell.com",
+          "path": "/FOLDER01992394M/{id}/T1650-Win8.1-A01-C27YN.html",
+          "category": "WATCH_IDOR_BAC",
+          "requires_auth": true,
+          "priority": 45
+        },
+        {
+          "program": "indeed",
+          "candidate_id": "C-e4ed9b78031be4504419",
+          "host": "sg.indeed.com",
+          "path": "/hire/c/info/{id}-slug",
+          "category": "WATCH_IDOR_BAC",
+          "requires_auth": true,
+          "priority": 42
+        },
+        {
+          "program": "digicert",
+          "candidate_id": "C-33fe3235fd6f77f3090d",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/service/{id}/%5C/v2%5C/%5C/v2%5C/themes%5C/default%5C/inline-assets%5C/",
+          "category": "WATCH_IDOR_BAC",
+          "requires_auth": true,
+          "priority": 45
+        }
+      ],
+      "candidate_audit": [
+        {
+          "candidate_id": "C-e9fa2063d3f3f2478d8c",
+          "program": "indeed",
+          "host": "hu.indeed.com",
+          "path": "/jobs",
+          "category": "WATCH_XSS",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "functionality_unknown"
+          ],
+          "evidence_fingerprint": "0e0cbf2f1367b35124fe0112",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-e4ed9b78031be4504419",
+          "program": "indeed",
+          "host": "sg.indeed.com",
+          "path": "/hire/c/info/{id}-slug",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "functionality_unknown",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "7d1d9a90fc9ceaff9be5af4f",
+          "priority": 42
+        },
+        {
+          "candidate_id": "C-2c3ea149d2f5cf418267",
+          "program": "digicert",
+          "host": "dev.digicert.com",
+          "path": "/api-reference/api/v1/audit-log/cursor",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "41b780f6f0833676f2f68339",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-33fe3235fd6f77f3090d",
+          "program": "digicert",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/service/{id}/%5c/v2%5c/%5c/v2%5c/themes%5c/default%5c/inline-assets%5c",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "359e97f8ba2e226fe6f8891b",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-69145edf3446e18794b9",
+          "program": "digicert",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/service/{id}/%5c/v2%5c/themes%5c/default%5c/inline-assets%5c/%5c/v2%5c",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "9dbedfc1ec60a5b71bb86f56",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-10e50f8181089578cef4",
+          "program": "digicert",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/provider/{id}/%5c/v2%5c/themes%5c/default%5c/inline-assets%5c/%5c/v2%5c/themes%5c/default%5c/inline-assets%5c",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "da6f5eca92e185d4644016fa",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-f75255d5a8c06f412571",
+          "program": "digicert",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/provider/{id}/%5c/v2%5c/themes%5c/default%5c/inline-assets%5c/%5c/v2%5c",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "1dd1d1d5bead4e2fba5a259d",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-d5bd7a6a3732812d2b87",
+          "program": "digicert",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/provider/{id}/%5c/v2%5c/%5c/v2%5c",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "7112aea0fdded74112d5c3c5",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-a8d170aae0b1920c80e7",
+          "program": "digicert",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/provider/{id}/%5c/v2%5c/%5c/v2%5c/themes%5c/default%5c/inline-assets%5c",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "37d31fcf061404a73caa35de",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-b818a1e3af6344b62871",
+          "program": "digicert",
+          "host": "callscheduler.digicert.com",
+          "path": "/v2/book/provider/{id}",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "d07090988255658a2b1f063f",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-d60c2a4b40ecff579c0c",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01992394m/{id}/t1650-win8.1-a01-c27yn.html",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "8a85e2d7cf4d0c7e1d78fddb",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-b8b8ef7ff39e3f3b019d",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01992327m/{id}/t1650-win8.1-a01-c27yn.cab",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "74992634c21e911b5f509bbd",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-1d51a8d7ca583544f193",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01348967m/{id}/r720-010600c.efi",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "5ab587a4bb3a9b88fcabaeee",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-16949d6e642c3cbe3ac7",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01991423m/{id}/r7610-win8.1-a01-39wdx.cab",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "d9db76fcb7753a9d2d71e808",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-0f716a110956828ae3bb",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01348967m/{id}/{id}",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "d4ffe4775fa84156cee5bac6",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-744b20e5435951195da7",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01348963m/{id}/bios_28cg8_ln_1.6.0.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "8fc7cc03035dc9eb974de9f7",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-62f8a52e71b065f5d870",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01350338m/{id}/r820-010500c.efi",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "7a18df164bbe558b43191b87",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-372bbba3ad513d83013a",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder02010426m/{id}/lifecycle-controller_application_tnjft_ln_1.3.1.13_a00.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "36920599f769693fbb9e6278",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-826dce86ee13c4fae316",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01350338m/{id}/p",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "511ee1706cf26059f6c33dfa",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-b3d6e440509bb357e139",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01348962m/{id}/bios_28cg8_ln_1.6.0.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "d8fe6613b08da198b209c359",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-766885943db658ed5ea2",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01353975m/{id}/t420_bios_dxcmv_ln_1.5.1.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "90e351e83c98ff21bdfb6078",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-1e3604b3bbeba6f85c86",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01977144m/{id}/t620_drivers-for-os-deployment_application_6rmny_ln_7.4.1.10_a00.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "158168efca912cabadeaa994",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-1e7a032dbfa6e835c96c",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01331047m/{id}/esm_firmware_tn4dm_ln32_1.37.35_a00.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "0dfd972d8cdbf8483a5ad7ee",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-a97376364b96120f4a29",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01353983m/{id}/t420_bios_dxcmv_ln_1.5.1.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "2b9ced9b244afcb1f6d7db97",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-72813798e6fe03c15bd1",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder02036133m/{id}/tape-drives_firmware_rm0xf_ln_3039_a02.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "04c9df208f74afe1f9f5248d",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-570fc7e42eec87817f0e",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder02036134m/{id}/tape-drives_firmware_rm0xf_ln_3039_a02.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "4a5697bdbb154f90db10d25c",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-fe5e9d665048bad97bf4",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder02041599m/{id}/r920_bios_wnr53_ln_1.0.7.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "66bde540f560bb6643282d27",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-07c6e198fb5bea76f835",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01977149m/{id}/t620_drivers-for-os-deployment_application_6rmny_ln_7.4.1.10_a00.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "7954e4c501fd9826cb22a2e8",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-4d3aa3ea23c97676dd02",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01977167m/{id}/r620_drivers-for-os-deployment_application_fvyyg_ln_7.4.1.10_a00.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "48ec5a1b60d07d9a7caeb01c",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-05edf94dbab8775242d7",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01355087m/{id}/t320_bios_7tk46_ln_1.5.1.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "4d4dabd712dc5957cb9a21f1",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-c5af933e2e66b45b7f9f",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01422964m/{id}/r415_bios_81xc1_ln_2.0.3.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "6a62b8055b5598a54225c896",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-751602129730fc0ce07a",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01989576m/{id}/bios_1f6vk_ln_2.3.0.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "32744cf8368f239329ab653c",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-92d4f7d0752a87222cd0",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01989574m/{id}/bios_1f6vk_ln_2.3.0.bin",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "c760de119db8a1d363c1b712",
+          "priority": 45
+        },
+        {
+          "candidate_id": "C-a8e7623160b6226d136f",
+          "program": "dell",
+          "host": "downloads.dell.com",
+          "path": "/folder01977170m/{id}/r620_drivers-for-os-deployment_application_fvyyg_ln_7.4.1.10_a00.bin.sign",
+          "category": "WATCH_IDOR_BAC",
+          "gate_ok": false,
+          "gate_action": "enrichment",
+          "gate_missing": [
+            "low_existence_confidence",
+            "endpoint_not_verified",
+            "auth_context_missing"
+          ],
+          "evidence_fingerprint": "3ccb76015a4e7ef2361ea770",
+          "priority": 45
+        }
+      ],
+      "candidate_skips": {
+        "C-e9fa2063d3f3f2478d8c": "quality_gate:low_existence_confidence,endpoint_not_verified,functionality_unknown",
+        "C-2c3ea149d2f5cf418267": "quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+        "C-d60c2a4b40ecff579c0c": "quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+        "C-e4ed9b78031be4504419": "quality_gate:low_existence_confidence,endpoint_not_verified,functionality_unknown,auth_context_missing",
+        "C-33fe3235fd6f77f3090d": "quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+        "C-69145edf3446e18794b9": "not_selected_capacity_or_fairness",
+        "C-10e50f8181089578cef4": "not_selected_capacity_or_fairness",
+        "C-f75255d5a8c06f412571": "not_selected_capacity_or_fairness",
+        "C-d5bd7a6a3732812d2b87": "not_selected_capacity_or_fairness",
+        "C-a8d170aae0b1920c80e7": "not_selected_capacity_or_fairness",
+        "C-b818a1e3af6344b62871": "not_selected_capacity_or_fairness",
+        "C-b8b8ef7ff39e3f3b019d": "not_selected_capacity_or_fairness",
+        "C-1d51a8d7ca583544f193": "not_selected_capacity_or_fairness",
+        "C-16949d6e642c3cbe3ac7": "not_selected_capacity_or_fairness",
+        "C-0f716a110956828ae3bb": "not_selected_capacity_or_fairness",
+        "C-744b20e5435951195da7": "not_selected_capacity_or_fairness",
+        "C-62f8a52e71b065f5d870": "not_selected_capacity_or_fairness",
+        "C-372bbba3ad513d83013a": "not_selected_capacity_or_fairness",
+        "C-826dce86ee13c4fae316": "not_selected_capacity_or_fairness",
+        "C-b3d6e440509bb357e139": "not_selected_capacity_or_fairness",
+        "C-766885943db658ed5ea2": "not_selected_capacity_or_fairness",
+        "C-1e3604b3bbeba6f85c86": "not_selected_capacity_or_fairness",
+        "C-1e7a032dbfa6e835c96c": "not_selected_capacity_or_fairness",
+        "C-a97376364b96120f4a29": "not_selected_capacity_or_fairness",
+        "C-72813798e6fe03c15bd1": "not_selected_capacity_or_fairness",
+        "C-570fc7e42eec87817f0e": "not_selected_capacity_or_fairness",
+        "C-fe5e9d665048bad97bf4": "not_selected_capacity_or_fairness",
+        "C-07c6e198fb5bea76f835": "not_selected_capacity_or_fairness",
+        "C-4d3aa3ea23c97676dd02": "not_selected_capacity_or_fairness",
+        "C-05edf94dbab8775242d7": "not_selected_capacity_or_fairness",
+        "C-c5af933e2e66b45b7f9f": "not_selected_capacity_or_fairness",
+        "C-751602129730fc0ce07a": "not_selected_capacity_or_fairness",
+        "C-92d4f7d0752a87222cd0": "not_selected_capacity_or_fairness",
+        "C-a8e7623160b6226d136f": "not_selected_capacity_or_fairness"
+      },
+      "parity": {
+        "consistent": true,
+        "discrepancies": [],
+        "gate_released_ids": [],
+        "scheduler_selected_ids": [
+          "C-2c3ea149d2f5cf418267",
+          "C-33fe3235fd6f77f3090d",
+          "C-d60c2a4b40ecff579c0c",
+          "C-e4ed9b78031be4504419",
+          "C-e9fa2063d3f3f2478d8c"
+        ]
+      },
+      "reasons": [
+        "hu.indeed.com: quality_gate:low_existence_confidence,endpoint_not_verified,functionality_unknown",
+        "dev.digicert.com: quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+        "downloads.dell.com: quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+        "sg.indeed.com: quality_gate:low_existence_confidence,endpoint_not_verified,functionality_unknown,auth_context_missing",
+        "callscheduler.digicert.com: quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing"
+      ],
+      "skipped": {
+        "wien": "no_eligible_target"
+      },
+      "dry_run": false,
+      "usage": {
+        "tasks": 16,
+        "minutes": 320,
+        "hosts": {
+          "mvs.dell.com": 2,
+          "www.dell.com": 2,
+          "demo.one.digicert.com": 1,
+          "confluence.gtie.dell.com": 1,
+          "quantumcentral.one.digicert.com": 1,
+          "callscheduler.digicert.com": 1,
+          "www.delltechnologies.com": 1,
+          "nl-cp.stg.cloudstore.dell.com": 1,
+          "www-poc.dell.com": 2,
+          "dk-cp.stg.cloudstore.dell.com": 1,
+          "outlet.us.dell.com": 3
+        },
+        "next_release_at": "2026-11-05T13:02:08.409000"
+      },
+      "memory_level": "ok",
+      "cap_mode": "unlimited",
+      "next_eligible_at": null,
+      "at": "2026-11-05T12:24:55.870104+00:00"
+    }
+  },
+  "recent_tasks": [
+    {
+      "task_id": "T-20261105-4a8f8b",
+      "asset": "aitrust.one.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "assigned",
+      "created_at": "2026-11-05 12:17:30.005000",
+      "updated_at": "2026-11-05 12:24:55.921000"
+    },
+    {
+      "task_id": "T-20261105-706386",
+      "asset": "hu.indeed.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "queued",
+      "created_at": "2026-11-05 12:24:55.689000",
+      "updated_at": "2026-11-05 12:24:55.689000"
+    },
+    {
+      "task_id": "T-20261105-6a6040",
+      "asset": "no.indeed.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "completed",
+      "created_at": "2026-11-05 12:15:36.323000",
+      "updated_at": "2026-11-05 12:22:00.951000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T122153095648-8b101729.txt"
+        ],
+        "details": {
+          "request_count": 1
+        },
+        "conclusion": "DISCOVERY_COMPLETE"
+      },
+      "finished_at": "2026-11-05 12:22:00.951000"
+    },
+    {
+      "task_id": "T-20261105-29fac2",
+      "asset": "access-emplois.ca.qa.indeed.net",
+      "category": "WATCH_ENRICHMENT",
+      "status": "queued",
+      "created_at": "2026-11-05 12:21:44.972000",
+      "updated_at": "2026-11-05 12:21:44.972000"
+    },
+    {
+      "task_id": "T-20261105-177322",
+      "asset": "ec.qa.indeed.net",
+      "category": "WATCH_ENRICHMENT",
+      "status": "blocked_waf",
+      "created_at": "2026-11-05 12:12:35.046000",
+      "updated_at": "2026-11-05 12:19:30.893000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T113312945242-1ac462d3.txt"
+        ],
+        "details": {
+          "request_count": 0
+        },
+        "conclusion": "BLOCKED_WAF"
+      },
+      "finished_at": "2026-11-05 12:19:30.893000"
+    },
+    {
+      "task_id": "T-20261105-7392a1",
+      "asset": "smartcity.wien.gv.at",
+      "category": "WATCH_ENRICHMENT",
+      "status": "blocked_waf",
+      "created_at": "2026-11-05 12:06:29.517000",
+      "updated_at": "2026-11-05 12:18:34.568000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T121825373354-399d0b82.txt"
+        ],
+        "details": {
+          "request_count": 1
+        },
+        "conclusion": "BLOCKED_WAF"
+      },
+      "finished_at": "2026-11-05 12:18:34.568000"
+    },
+    {
+      "task_id": "T-20261105-ccb361",
+      "asset": "www.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "queued",
+      "created_at": "2026-11-05 12:18:11.380000",
+      "updated_at": "2026-11-05 12:18:11.380000"
+    },
+    {
+      "task_id": "T-20261105-40a4e7",
+      "asset": "learn.digicert.com",
+      "category": "WATCH_ENRICHMENT",
+      "status": "failed",
+      "created_at": "2026-11-05 12:03:28.356000",
+      "updated_at": "2026-11-05 12:15:48.936000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T114954012157-f91501b9.txt"
+        ],
+        "details": {
+          "request_count": 0
+        },
+        "conclusion": "ENDPOINT_NOT_FOUND"
+      },
+      "finished_at": "2026-11-05 12:15:48.936000"
+    },
+    {
+      "task_id": "T-20261105-9e773f",
+      "asset": "flex-pay-callbacks.qa.indeed.net",
+      "category": "WATCH_ENRICHMENT",
+      "status": "blocked_waf",
+      "created_at": "2026-11-05 12:00:21.696000",
+      "updated_at": "2026-11-05 12:12:44.274000",
+      "result": {
+        "evidence": [
+          "/opt/watch/reports/bug-hunters/evidence/intel/20261105T113312945242-1ac462d3.txt"
+        ],
+        "details": {
+          "request_count": 0
+        },
+        "conclusion": "BLOCKED_WAF"
+      },
+      "finished_at": "2026-11-05 12:12:44.274000"
+    }
+  ],
+  "other_cooldowns": [
+    {
+      "key": "6459f3133a9d82ad540f04a1e166c6603c9fe567",
+      "at": "2026-11-05 11:45:44.847000",
+      "category": "*",
+      "host": "www.dell.com",
+      "outcome": "access_denied",
+      "path": "*",
+      "program": "dell",
+      "task_id": null,
+      "tested": false,
+      "until": "2026-11-05 12:45:44.847000"
+    },
+    {
+      "key": "604ab40c29c961b2cff131dc858234e6e58e65ae",
+      "at": "2026-11-05 10:13:26.584000",
+      "category": "*",
+      "host": "data.wien.gv.at",
+      "outcome": "waf_block",
+      "path": "*",
+      "program": "wien",
+      "task_id": null,
+      "tested": false,
+      "until": "2026-11-06 10:13:26.584000"
+    },
+    {
+      "key": "fdc911e07ff667ec00433203fd617a3a67285228",
+      "at": "2026-11-05 10:38:08.459000",
+      "category": "*",
+      "host": "presse.wien.gv.at",
+      "outcome": "waf_block",
+      "path": "*",
+      "program": "wien",
+      "task_id": "T-20261105-a35411",
+      "tested": false,
+      "until": "2026-11-06 10:38:08.459000"
+    }
+  ],
+  "retained_opportunities": [
+    {
+      "intel_id": "4ba74adce2b9dd7bc777cc9fc65170625ecbb55c",
+      "authentication_required": true,
+      "host": "www.dell.com",
+      "method": "GET",
+      "normalized_endpoint": "/myaccount2/ma-download-aot-service/api/v1/downloadlink",
+      "observed_status": 403,
+      "final_status": 403,
+      "waf_blocked": false,
+      "evidence_path": "/opt/watch/reports/bug-hunters/evidence/intel/20261105T114544838966-5587000c.txt"
+    },
+    {
+      "intel_id": "142818d7bf08ce4df2e26180b0e94a6e03e58a8d",
+      "authentication_required": null,
+      "host": "presse.wien.gv.at",
+      "method": "GET",
+      "normalized_endpoint": "/delegate/imageformatservlet",
+      "observed_status": null,
+      "final_status": null,
+      "waf_blocked": null
+    },
+    {
+      "intel_id": "823120364223c6578c190cadcf53ab097a2858d6",
+      "authentication_required": false,
+      "host": "data.wien.gv.at",
+      "method": "GET",
+      "normalized_endpoint": "/daten/geo",
+      "observed_status": 403,
+      "final_status": 403,
+      "waf_blocked": true,
+      "evidence_path": "/opt/watch/reports/bug-hunters/evidence/intel/20261105T101326571025-0a68553f.txt"
+    },
+    {
+      "intel_id": "58e4a82fa03e704b36bb80c630ba28e6081a2a71",
+      "authentication_required": true,
+      "final_status": 401,
+      "host": "daas.digicert.com",
+      "method": "GET",
+      "normalized_endpoint": "/apicontroller/v1/certificate/download",
+      "observed_status": 401,
+      "waf_blocked": false,
+      "evidence_path": "/opt/watch/reports/bug-hunters/evidence/intel/20261105T060641244215-9d474693.txt"
+    },
+    {
+      "intel_id": "ff4993ed9e8b691097cb7e7b6b8d06780cffca1f",
+      "authentication_required": true,
+      "final_status": 401,
+      "host": "daas.digicert.com",
+      "method": "GET",
+      "normalized_endpoint": "/apicontroller/v1/scan/getcloudscandetails",
+      "observed_status": 401,
+      "waf_blocked": false,
+      "evidence_path": "/opt/watch/reports/bug-hunters/evidence/intel/20261105T061014334157-2bad7bc1.txt"
+    },
+    {
+      "intel_id": "050656df448404e655ee18fb52475ccb3c46f096",
+      "authentication_required": true,
+      "final_status": 401,
+      "host": "daas.digicert.com",
+      "method": "GET",
+      "normalized_endpoint": "/apicontroller/v1/scan/getscandetails",
+      "observed_status": 401,
+      "waf_blocked": false,
+      "evidence_path": "/opt/watch/reports/bug-hunters/evidence/intel/20261105T082657611071-1cdccab9.txt"
+    },
+    {
+      "intel_id": "371ebfca92c2c7d01c6392af647e01ca4e208c62",
+      "authentication_required": true,
+      "final_status": 401,
+      "host": "daas.digicert.com",
+      "method": "GET",
+      "normalized_endpoint": "/apicontroller/v1/sensor/advancedsettings",
+      "observed_status": 401,
+      "waf_blocked": false,
+      "evidence_path": "/opt/watch/reports/bug-hunters/evidence/intel/20261105T081920810244-ea07536c.txt"
+    }
+  ],
+  "roles": [
+    "WATCH_AUTH_SESSION",
+    "WATCH_BUSINESS_LOGIC",
+    "WATCH_COORDINATOR",
+    "WATCH_FILE_UPLOAD",
+    "WATCH_IDOR_BAC",
+    "WATCH_INJECTION",
+    "WATCH_MASS_ASSIGNMENT",
+    "WATCH_PRIORITIZER",
+    "WATCH_SECURITY_RESEARCH",
+    "WATCH_SSRF",
+    "WATCH_VALIDATOR",
+    "WATCH_XSS"
+  ],
+  "worker_max": 2,
+  "oob_recent_events": [
+    {
+      "event_id": "OE-20261104T124841-0e6b3fa8",
+      "task_id": "T-20261104-62f014",
+      "candidate_id": "INFRA-OOB-SELFTEST",
+      "protocol": "http",
+      "source_external": true,
+      "received_at": "2026-11-04 12:48:41.966000",
+      "report_log_written": true
+    }
+  ]
+}

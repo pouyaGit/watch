@@ -1,0 +1,38 @@
+#!/opt/watch/bug-hunters/.venv/bin/python
+"""Root-owned, argument-limited entry to the existing lab ZAP adapter."""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ENV_FILE = Path("/etc/bughunt/juice-shop-blind.env")
+ROOT = "/opt/watch/bug-hunters"
+
+
+def main() -> int:
+    if os.geteuid() != 0:
+        return 2
+    values = {}
+    for raw in ENV_FILE.read_text().splitlines():
+        if "=" in raw and not raw.lstrip().startswith("#"):
+            key, value = raw.split("=", 1)
+            values[key.strip()] = value.strip().strip("\"'")
+    os.environ.update(values)
+    args = sys.argv[1:]
+    allowed = args == ["tool", "audit"]
+    if len(args) >= 2 and args[:2] == ["tool", "exec"]:
+        # Delegate only to passive ZAP import; active/spider/raw targets are
+        # rejected by argument parsing and task-bound lab_scope checks.
+        allowed = "--tool" in args and args[args.index("--tool") + 1] == "zap-passive"
+    if not allowed:
+        print("lab ZAP helper accepts only tool audit or task-bound zap-passive")
+        return 2
+    sys.path.insert(0, ROOT)
+    from bughunt.cli import main as cli_main
+    cli_main(args)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

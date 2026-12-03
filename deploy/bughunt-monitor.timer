@@ -1,0 +1,12 @@
+[Unit]
+Description=Check authenticated sessions every 15 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+AccuracySec=1min
+Persistent=true
+Unit=bughunt-monitor.service
+
+[Install]
+WantedBy=timers.target

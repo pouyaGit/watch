@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy policy for the Watch OTP Gmail authentication-code integration.">
+  <title>Privacy policy · Watch OTP</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <nav aria-label="Main navigation"><a href="/">Watch OTP</a><a href="/privacy" aria-current="page">Privacy policy</a></nav>
+    <p class="eyebrow">Last updated: November 18, 2026</p>
+    <h1>Privacy policy</h1>
+    <p class="lead">How Watch OTP handles Gmail data.</p>
+    <section>
+      <h2>Purpose and access</h2>
+      <p>Watch OTP is operated by the Watch operator for accounts the operator controls. Its sole use of Gmail messages is to retrieve one-time authentication codes and complete the associated account login. Each configured mailbox requires the operator’s Google OAuth authorization.</p>
+      <p>The integration requests the <code>gmail.readonly</code> permission. This permission permits reading mailbox data; application filters narrow which messages are used for code extraction. The integration does not send, change, delete, forward, or mark emails as read.</p>
+    </section>
+    <section>
+      <h2>Data read and processed</h2>
+      <p>The reader searches messages from the previous day, optionally using subject hints, and fetches up to ten matching messages per search, including message identifiers, sender and subject headers, receipt times, and text or HTML content. It then applies configured sender rules and a login-time cutoff, with a 60-second tolerance, before extracting a code. Messages can be fetched before these application filters are applied.</p>
+      <p>Mailbox verification also reads Gmail profile metadata, including the mailbox address and message and thread totals. Stored mailbox metadata uses a masked email address.</p>
+    </section>
+    <section>
+      <h2>Storage and retention</h2>
+      <p>OAuth access and refresh tokens are kept in permission-restricted files on the operator’s server and refreshed as needed. They are separate from the mailbox metadata database. The database stores mailbox configuration and status, a masked address, and OTP attempt records such as attempt and mailbox identifiers, timestamps, outcome, diagnostic reasons, message identifier, and message count.</p>
+      <p>The Gmail reader processes email content and extracted codes in memory. It does not deliberately archive message bodies or store extracted codes in its OTP audit records. Those records may contain diagnostic error text. There is no automatic expiry configured for mailbox metadata or OTP attempt records; they remain until the operator removes them. Token files remain until replaced or removed by the operator.</p>
+      <p>The authentication system separately stores account secrets and resulting browser session state in an encrypted server-side vault. Browser profiles and authentication diagnostics are managed by that system; they have a separate lifecycle from the OTP reader.</p>
+    </section>
+    <section>
+      <h2>Use and disclosure</h2>
+      <p>Gmail API requests are sent to Google. An extracted code is supplied to the corresponding account’s authentication flow, including the service issuing that code. The Gmail integration has no advertising, marketing, sale-of-data, or model-training function. Access is intended for the operator and the operator-controlled authentication system.</p>
+    </section>
+    <section>
+      <h2>Control, revocation, and deletion</h2>
+      <p>The mailbox owner can revoke Watch OTP access in <a href="https://myaccount.google.com/connections" rel="noreferrer">Google Account connections</a>. Revocation prevents further authorized Gmail access; it does not automatically erase files or records already stored on the operator’s server. The operator can remove the relevant OAuth token files and mailbox or attempt records. Contact the operator through your existing support channel to request deletion or ask about this policy.</p>
+    </section>
+    <section>
+      <h2>This public website</h2>
+      <p>These static information pages do not use cookies, analytics scripts, forms, or a Google sign-in button. Serving a page necessarily processes connection details such as your IP address. The website does not enable HTTP access logging; server operational and error logs may still be recorded.</p>
+    </section>
+    <footer><a href="/">Watch OTP homepage</a></footer>
+  </main>
+</body>
+</html>

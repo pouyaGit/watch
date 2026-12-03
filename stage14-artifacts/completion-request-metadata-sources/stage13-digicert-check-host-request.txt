@@ -1,0 +1,157 @@
+SOURCE_PAGE: https://www.digicert.com/ssl-checker?host=example.com
+PAGE_STATUS: 200 browser UA (curl UA gets {"ok":true,"msg":"healthy"})
+OBSERVED_CLIENT_FLOW (inline page JS):
+e = 'input-error-message';
+		// Insert it right before the loading message
+		  if (loadingMessage && loadingMessage.parentNode) {
+			loadingMessage.parentNode.insertBefore(errorEl, loadingMessage);
+		  }
+	}
+	
+	let vulncheck = false;
+	if (vulnfield) {
+        const vulnElement = document.getElementById(vulnfield);
+        if (vulnElement) {
+            vulncheck = vulnElement.checked;
+        }
+    }
+	
+	let host = hostEl?.value?.trim() || "";
+	if (!host || host === "") {
+		hostEl?.classList.add("input-error");
+		errorEl.textContent = "Please enter a domain";
+		return;
+	}
+	
+	host = host.toLowerCase();
+    // Remove http:// or https:// from the beginning
+    host = host.replace(/^https?:\/\//i, "");
+      
+    // Remove trailing slash(es)
+    host = host.replace(/\/+$/, "");
+	
+	console.log("HostName Entered =>"+host);
+	
+	if (!isValidDomain(host)) {
+	  hostEl?.classList.add("input-error");
+	  errorEl.textContent = "Please enter a valid domain (e.g. www.digicert.com).";
+	  return;
+	}
+
+	hostEl?.classList.remove("input-error");
+	errorEl.textContent ="";
+	
+	
+	var message1 = 'Checking SSL chain...';
+	var message2 = 'Checking for common vulnerabilities...';
+	var r = Math.floor(Math.random()*1000);
+	if (host.length > 5 && host.indexOf('.')!=-1){
+		const loadingMessage = document.getElementById('loadingMessage');
+		
+		const img = document.createElement("img");
+		img.src = "https://www.digicert.com/images/ajax-loader.gif";
+		img.width = 20;
+		
+		loadingMessage.innerHTML = "";
+		loadingMessage.appendChild(img);
+		loadingMessage.append(message1);
+		loadingMessage.style.display = 'flex';
+		results.style.transition = "opacity 0.4s";
+		results.style.opacity = "0";
+
+		setTimeout(() => {
+			results.style.display = "none";
+		}, 400);
+		
+		var xhr = new XMLHttpRequest();
+		xhr.open("POST", "https://www.digicert.com/api/check-host.php", true);
+		xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+		var params = "r=" + encodeURIComponent(r) +"&host=" + encodeURIComponent(host) +"&order_id=" + encodeURIComponent(order_id);
+		
+		xhr.onload = function () {
+			if (xhr.status >= 200 && 300 > xhr.status ) {
+				var data = xhr.responseText;
+				loadingMessage.style.display = 'none';
+				results.innerHTML = data;
+				results.style.opacity = 0;
+				results.style.display = 'block';
+				let opacity = 0;
+				const fadeIn = setInterval(() => {
+					opacity += 0.05;
+					results.style.opacity = opacity;
+					if (opacity >= 1) {
+						clearInterval(fadeIn);
+					}
+				}, 20);
+				
+				/* if (vulncheck){
+					loadingMessage.innerHTML =""+message2;
+					loadingMessage.style.display = 'block';
+					var xhr1 = new XMLHttpRequest();
+					xhr1.open("POST", "https://www.digicert.com/api/check-vuln.php", true);
+					xhr1.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+					var params1 = "r=" + encodeURIComponent(r) +"&host=" + encodeURIComponent(host);
+					xhr1.onload = function () {
+						console.log(xhr1.status);
+						if (xhr1.status === 200) {
+							loadingMessage.style.display = 'none';
+							results.insertAdjacentHTML('beforeend', response);
+							// Fade in effect
+							results.style.opacity = 0;
+							results.style.display = 'block';
+
+							let opacity = 0;
+							const fadeIn = setInterval(() => {
+							  opacity += 0.05;
+							  results.style.opacity = opacity;
+							  
+							  if (opacity >= 1) {
+								clearInterval(fadeIn);
+							  }
+							}, 20); // 400ms approx
+						}
+					}
+					xhr1.send(params1);
+				} */
+			}
+			else {
+				console.log(xhr.status);
+				var data = xhr.responseText;
+				loadingMessage.style.display = 'none';
+				results.innerHTML = data;
+				results.style.opacity = 0;
+				results.style.display = 'block';
+				let opacity = 0;
+				const fadeIn = setInterval(() => {
+					opacity += 0.05;
+					results.style.opacity = opacity;
+					if (opacity >= 1) {
+						clearInterval(fadeIn);
+					}
+				}, 20);
+				hostEl?.classList.add("input-error");
+			}
+		}
+		
+		xhr.send(params);
+	}
+	return false;
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    document.getElementById("hostname").addEventListener("keyup", function(event) {
+        if (event.key === "Enter") {
+            checkServerBoth();
+        }
+    });
+	
+    document.getElementById("check-server-button").addEventListener("click",function(){
+		if (window.s && typeof window.s.tl === 'function') {
+    		window.s.tl(t
+
+EXTRACTED_REQUEST:
+POST https://www.digicert.com/api/check-host.php
+Content-Type: application/x-www-form-urlencoded
+Body: r=<random>&host=<host>&order_id=<order_id>
+Response: HTML inserted into results.innerHTML
+SECURITY_RELEVANCE: server-side SSL/host check on attacker-supplied host; no auth in the observed flow.

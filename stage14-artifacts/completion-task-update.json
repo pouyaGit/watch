@@ -1,0 +1,40 @@
+{
+  "at": "2026-11-05T12:50:56.168692+00:00",
+  "task_id": "T-20261105-ccb361",
+  "status": "queued",
+  "attempts": 0,
+  "method": "POST",
+  "budget": {
+    "timeout_minutes": 15,
+    "max_requests": 1
+  },
+  "baseline_reservation_exists": false,
+  "validation_outcome": "UNTESTED",
+  "readiness": {
+    "ready": false,
+    "reason": "missing_observed_order_id",
+    "blockers": [
+      "missing_observed_order_id",
+      "checker_baseline_request_body_missing",
+      "active_host_cooldown",
+      "resource_guard_no_capacity",
+      "hunting_worker_limit",
+      "broker_execution_unavailable"
+    ],
+    "retry_at": "2026-11-06 08:13:07.692000",
+    "request_count": 0,
+    "checks": {
+      "metadata_complete": false,
+      "runtime_checked": true,
+      "actor_checked": false,
+      "broker_execution_usable": false
+    },
+    "capability": "checker_baseline_v1",
+    "version": "checker-baseline-v1",
+    "checked_at": "2026-11-05 12:50:56.162825+00:00"
+  },
+  "cooldown_unchanged": true,
+  "task_duplicated": false,
+  "target_requests_sent": 0,
+  "metadata_recovery": "/opt/watch/bug-hunters/stage14-artifacts/completion-request-metadata.json"
+}

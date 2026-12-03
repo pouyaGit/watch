@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-05T12:18:11.385719+00:00",
+  "task_id": "T-20261105-ccb361",
+  "created": true,
+  "status": "queued",
+  "method": "POST",
+  "candidate_id": "C-a055cad0fd707c0a4704",
+  "candidate_status": "referenced_unverified",
+  "cooldown_until": "2026-11-06 08:13:07.692000",
+  "metadata": {
+    "stage": 14,
+    "candidate_id": "C-a055cad0fd707c0a4704",
+    "candidate_status": "referenced_unverified",
+    "discovery_for": "WATCH_SSRF",
+    "test_location": "body",
+    "test_input_type": "hostname",
+    "blocked_by": [
+      "active_host_cooldown",
+      "api_response_not_observed",
+      "order_id_definition_not_retained",
+      "broker_anonymous_post_unavailable",
+      "hostname_http_oob_compatibility_unproven"
+    ],
+    "next_eligible_at": "2026-11-06 08:13:07.692000",
+    "source_evidence": [
+      "/opt/watch/reports/bug-hunters/evidence/stage13-high-value/digicert-check-host-request.txt"
+    ],
+    "baseline_host": "example.com",
+    "request_content_type": "application/x-www-form-urlencoded",
+    "observed_client_fields": [
+      "r",
+      "host",
+      "order_id"
+    ],
+    "target_requests_sent": 0,
+    "callback_allocated": false
+  },
+  "dispatch_blocked_now": true,
+  "healthy_path_exception_eligible": false,
+  "request_count": 0,
+  "finding_created": false
+}

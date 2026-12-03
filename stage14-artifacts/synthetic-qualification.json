@@ -1,0 +1,136 @@
+{
+  "synthetic_only": true,
+  "production_requests": 0,
+  "mongo_writes": 0,
+  "request_template": "r=123&host=example.com&order_id=fixture",
+  "request_content_type": "application/x-www-form-urlencoded",
+  "network_inputs": [
+    {
+      "name": "host",
+      "location": "body",
+      "method": "POST",
+      "input_type": "hostname",
+      "value": "example.com",
+      "provenance": {
+        "source": "http.observe",
+        "method": "POST",
+        "url": "https://fixture.test/api/check-host.php",
+        "role": "baseline",
+        "request_evidence": [
+          "/opt/watch/bug-hunters/tests/fixtures/network_request.txt"
+        ],
+        "response_evidence": [
+          "/opt/watch/bug-hunters/tests/fixtures/network_response.txt"
+        ]
+      },
+      "processing_evidence": {
+        "parameter": "host",
+        "location": "body",
+        "method": "POST",
+        "input_type": "hostname",
+        "value_sha256": "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947",
+        "kind": "application_network_processing",
+        "evidence": [
+          "/opt/watch/bug-hunters/tests/fixtures/network_request.txt",
+          "/opt/watch/bug-hunters/tests/fixtures/network_response.txt"
+        ]
+      }
+    }
+  ],
+  "ssrf_gate": {
+    "ok": true,
+    "missing": [],
+    "action": "hunt",
+    "category": "WATCH_SSRF",
+    "verified": true,
+    "confidence": 0.88,
+    "auth_level": "anonymous",
+    "anonymous_eligible": true,
+    "session_ready": false,
+    "two_accounts": false,
+    "resource_ready": false
+  },
+  "injection_gate": {
+    "ok": false,
+    "missing": [
+      "injection_processing_context_not_observed"
+    ],
+    "action": "enrichment",
+    "category": "WATCH_INJECTION",
+    "verified": true,
+    "confidence": 0.88,
+    "auth_level": "anonymous",
+    "anonymous_eligible": true,
+    "session_ready": false,
+    "two_accounts": false,
+    "resource_ready": false
+  },
+  "research_gate": {
+    "ok": false,
+    "missing": [
+      "url_fetch_parameter_not_observed"
+    ],
+    "action": "enrichment",
+    "category": "WATCH_SSRF",
+    "verified": true,
+    "confidence": 0.88,
+    "auth_level": "anonymous",
+    "anonymous_eligible": true,
+    "session_ready": false,
+    "two_accounts": false,
+    "resource_ready": false
+  },
+  "health_response_gate": {
+    "ok": false,
+    "missing": [
+      "url_fetch_parameter_not_observed"
+    ],
+    "action": "enrichment",
+    "category": "WATCH_SSRF",
+    "verified": true,
+    "confidence": 0.88,
+    "auth_level": "anonymous",
+    "anonymous_eligible": true,
+    "session_ready": false,
+    "two_accounts": false,
+    "resource_ready": false
+  },
+  "pipeline_candidates": [
+    {
+      "category": "WATCH_SSRF",
+      "candidate_id": "C-a0dca05fc8bc4980f7e7",
+      "parameter": "host",
+      "method": "POST",
+      "location": "body",
+      "input_type": "hostname",
+      "gate": {
+        "ok": true,
+        "missing": [],
+        "action": "hunt",
+        "category": "WATCH_SSRF",
+        "verified": true,
+        "confidence": 0.88,
+        "auth_level": "anonymous",
+        "anonymous_eligible": true,
+        "session_ready": false,
+        "two_accounts": false,
+        "resource_ready": false
+      }
+    }
+  ],
+  "hostname_contract": {
+    "vulnerability_hypothesis": "The observed server-side hostname processor at https://fixture.test/api/check-host.php may contact an unintended controlled destination through host.",
+    "attack_preconditions": "A real application baseline and currently healthy receiver exist, with a controlled hostname compatible with the observed protocol and unique task correlation. An HTTP URL with an IP and token path cannot simply be converted into such a hostname. Stop if these prerequisites are absent.",
+    "proposed_safe_test": "Replay the exact observed POST request and body shape; change only host from the legitimate baseline hostname to one controlled hostname. Preserve a hostname value without a scheme or path. Use at most one controlled comparison and correlate actual receiver events.",
+    "expected_secure_behavior": "The application enforces its documented destination restrictions. DNS resolution, TLS connection, HTTP fetch and input rejection are distinct observations. An absent HTTP callback does not establish a negative.",
+    "baseline_plan": "Retain the unmodified captured request and real checker response as the baseline; compare one controlled hostname through the same request input.",
+    "validation_criteria": "Require task-correlated network evidence and a demonstrated security boundary violation for a vulnerability candidate. Intended public hostname checking alone is not a finding. Unavailable protocol telemetry or an absent callback is inconclusive; never infer DNS from HTTP events.",
+    "quality_checklist": [
+      "Confirm real hostname-processing application behavior from the baseline.",
+      "Preserve HTTP method, body encoding and the exact selected input.",
+      "Check receiver health, protocol compatibility and unique task correlation.",
+      "Stop without a probe when the controlled hostname cannot be correlated.",
+      "Distinguish DNS, TLS, HTTP, rejection and unobserved behavior."
+    ]
+  }
+}

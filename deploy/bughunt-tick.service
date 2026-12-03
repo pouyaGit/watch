@@ -1,0 +1,14 @@
+[Unit]
+Description=Watch bug-hunter queue tick (fallback scheduler)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=openbot
+WorkingDirectory=/opt/watch/bug-hunters
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/watch/bug-hunters/bin/bb tick --fallback
+Nice=10
+MemoryMax=512M
+TimeoutStartSec=240

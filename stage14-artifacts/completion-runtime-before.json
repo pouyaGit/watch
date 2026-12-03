@@ -1,0 +1,1160 @@
+{
+  "schema_version": 1,
+  "at": "2026-11-05T12:39:35.084416+00:00",
+  "task_id": "T-20261105-ccb361",
+  "read_only": true,
+  "target_requests_sent": 0,
+  "api_probes_sent": 0,
+  "browser_launches": 0,
+  "service_changes": 0,
+  "database_writes": 0,
+  "task": {
+    "task_id": "T-20261105-ccb361",
+    "program_name": "digicert",
+    "asset": "www.digicert.com",
+    "endpoint": "https://www.digicert.com/api/check-host.php",
+    "method": "POST",
+    "category": "WATCH_ENRICHMENT",
+    "agent_role": "WATCH_PRIORITIZER",
+    "quality_gate_passed": false,
+    "metadata": {
+      "stage": 14
+    },
+    "status": "queued",
+    "attempts": 0,
+    "max_attempts": 2,
+    "budget": {
+      "timeout_minutes": 15,
+      "max_requests": 1
+    },
+    "created_by": "stage14-owner-request",
+    "test_mode": false,
+    "created_at": "2026-11-05T12:18:11.380000+00:00",
+    "updated_at": "2026-11-05T12:18:11.380000+00:00",
+    "assigned_at": null,
+    "deadline": null,
+    "lease_until": null,
+    "validation": null,
+    "tested": null,
+    "parent_task_id": null
+  },
+  "paused": {
+    "updated_at": "2026-11-03T05:46:07.501000+00:00",
+    "value": false
+  },
+  "pause_meta": {
+    "updated_at": "2026-11-03T05:46:07.504000+00:00",
+    "value": {
+      "paused": false,
+      "resumed_at": "2026-11-03T05:46:07.503791+00:00",
+      "resumed_by": "codex-production-restore",
+      "resume_reason": "Owner-authorized 24/7 Hunting restore after 2026-11-03 paused-queue audit"
+    }
+  },
+  "roles": [
+    "WATCH_AUTH_SESSION",
+    "WATCH_BUSINESS_LOGIC",
+    "WATCH_COORDINATOR",
+    "WATCH_FILE_UPLOAD",
+    "WATCH_IDOR_BAC",
+    "WATCH_INJECTION",
+    "WATCH_MASS_ASSIGNMENT",
+    "WATCH_PRIORITIZER",
+    "WATCH_SECURITY_RESEARCH",
+    "WATCH_SSRF",
+    "WATCH_VALIDATOR",
+    "WATCH_XSS"
+  ],
+  "role_count": 12,
+  "worker_limits": {
+    "configured_max_running": 2,
+    "hard_hunting_limit": 2,
+    "configured_max_per_program": 1
+  },
+  "queue_counts": {
+    "blocked_waf": 127,
+    "completed": 417,
+    "failed": 219,
+    "blocked_auth": 2,
+    "blocked_rate_limit": 9,
+    "queued": 4,
+    "needs_review": 232
+  },
+  "currently_running_or_assigned": [],
+  "original_waf_task": {
+    "task_id": "T-20261105-fc20e1",
+    "status": "blocked_waf",
+    "result": {
+      "evidence": [
+        "/opt/watch/reports/bug-hunters/evidence/intel/20261105T081259676661-bbec61a8.txt"
+      ],
+      "at": "2026-11-05T08:13:07.688000+00:00",
+      "conclusion": "BLOCKED_WAF"
+    },
+    "finished_at": "2026-11-05T08:13:07.688000+00:00"
+  },
+  "digicert_waf_cooldowns": [
+    {
+      "at": "2026-11-05T08:13:07.692000+00:00",
+      "category": "*",
+      "host": "www.digicert.com",
+      "outcome": "waf_block",
+      "path": "*",
+      "program": "digicert",
+      "task_id": "T-20261105-fc20e1",
+      "tested": false,
+      "until": "2026-11-06T08:13:07.692000+00:00",
+      "active_at_audit": true
+    },
+    {
+      "at": "2026-11-05T08:13:07.692000+00:00",
+      "behavior": "discovery only: single read-only GET, 1 request; stopped at the first denial per HTTP_WAF_POLICY. No payloads, no parameter variation, no UA comparison, no auth, no retry.",
+      "behavior_key": "watch_enrichment_generic",
+      "candidate_id": "",
+      "category": "WATCH_ENRICHMENT",
+      "coverage_eligible": false,
+      "evidence": [
+        "/opt/watch/reports/bug-hunters/evidence/intel/20261105T081259676661-bbec61a8.txt"
+      ],
+      "host": "www.digicert.com",
+      "location": "query",
+      "method": "GET",
+      "outcome": "waf_block",
+      "parameter": "",
+      "parameters": [],
+      "path": "/order/order-1.php",
+      "program": "digicert",
+      "task_id": "T-20261105-fc20e1",
+      "tested": false,
+      "until": "2026-11-06T08:13:07.692000+00:00",
+      "validity_reasons": [],
+      "validity_status": "NOT_EXECUTED",
+      "active_at_audit": true
+    },
+    {
+      "at": "2026-11-03T09:06:00.238000+00:00",
+      "category": "WATCH_ENRICHMENT",
+      "host": "www.digicert.com",
+      "outcome": "waf_block",
+      "path": "/api/v1/public/engines/search.json",
+      "program": "digicert",
+      "task_id": "T-20261103-e557ed",
+      "tested": false,
+      "until": "2026-11-04T09:06:00.238000+00:00",
+      "active_at_audit": false
+    },
+    {
+      "at": "2026-11-03T09:06:00.238000+00:00",
+      "category": "*",
+      "host": "www.digicert.com",
+      "outcome": "waf_block",
+      "path": "*",
+      "program": "digicert",
+      "task_id": "T-20261103-e557ed",
+      "tested": false,
+      "until": "2026-11-03T09:13:23.882000+00:00",
+      "classification_review": {
+        "reason": "Unproven WAF attribution from resource/widget; original evidence retained; automatic matcher corrected",
+        "at": "2026-11-03T09:13:23.882000+00:00"
+      },
+      "coverage_eligible": false,
+      "validity_reasons": [
+        "blocked_waf"
+      ],
+      "validity_status": "BLOCKED_BEFORE_EVALUATION",
+      "active_at_audit": false
+    }
+  ],
+  "resource_guard": {
+    "updated_at": "2026-11-05T12:37:52.966000+00:00",
+    "value": {
+      "at": "2026-11-05T12:37:52.903000+00:00",
+      "mem_available_kib": 2272424,
+      "swap_used_kib": 5440544,
+      "openbot_memory_current": 5867991040,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.08,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 2314,
+      "swap_out_pages_delta": 84127,
+      "renderers": [
+        {
+          "pid": 2175893,
+          "rss_kib": 3059244
+        },
+        {
+          "pid": 2176168,
+          "rss_kib": 1835320
+        }
+      ],
+      "queue": {
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 219,
+          "completed": 416,
+          "blocked_waf": 127,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "open": 238,
+        "running": 0,
+        "assigned": 0,
+        "blocked_auth": 2,
+        "blocked_waf": 127,
+        "blocked_rate_limit": 9,
+        "blocked": 138,
+        "needs_review": 232,
+        "completed": 416,
+        "completed_tested": 102,
+        "completed_untested": 297,
+        "hypothesis_required": 0,
+        "failed": 219
+      },
+      "memory_psi": "some avg10=0.09 avg60=0.36 avg300=0.13 total=1128326093\nfull avg10=0.08 avg60=0.27 avg300=0.09 total=882787338\n"
+    }
+  },
+  "recent_resource_samples": [
+    {
+      "at": "2026-11-05T12:37:52.903000+00:00",
+      "mem_available_kib": 2272424,
+      "swap_used_kib": 5440544,
+      "openbot_memory_current": 5867991040,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.08,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 2314,
+      "swap_out_pages_delta": 84127,
+      "queue": {
+        "running": 0,
+        "assigned": 0,
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 219,
+          "completed": 416,
+          "blocked_waf": 127,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:37:03.587000+00:00",
+      "mem_available_kib": 1833908,
+      "swap_used_kib": 5308844,
+      "openbot_memory_current": 6245822464,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.04,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 1189,
+      "swap_out_pages_delta": 15272,
+      "queue": {
+        "running": 0,
+        "assigned": 1,
+        "counts": {
+          "assigned": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 416,
+          "blocked_waf": 127,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:36:47.936000+00:00",
+      "mem_available_kib": 2017060,
+      "swap_used_kib": 5284564,
+      "openbot_memory_current": 6151217152,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 9049,
+      "swap_out_pages_delta": 31324,
+      "queue": {
+        "running": 0,
+        "assigned": 0,
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 416,
+          "blocked_waf": 127,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:33:48.556000+00:00",
+      "mem_available_kib": 2070464,
+      "swap_used_kib": 5220544,
+      "openbot_memory_current": 5784866816,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 7173,
+      "swap_out_pages_delta": 0,
+      "queue": {
+        "running": 0,
+        "assigned": 0,
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 415,
+          "blocked_waf": 127,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:30:48.243000+00:00",
+      "mem_available_kib": 2052324,
+      "swap_used_kib": 5230016,
+      "openbot_memory_current": 5674520576,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.01,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 13636,
+      "swap_out_pages_delta": 47746,
+      "queue": {
+        "running": 0,
+        "assigned": 0,
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 415,
+          "blocked_waf": 126,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:27:43.565000+00:00",
+      "mem_available_kib": 1557516,
+      "swap_used_kib": 5251532,
+      "openbot_memory_current": 6143832064,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 1318,
+      "swap_out_pages_delta": 0,
+      "queue": {
+        "running": 0,
+        "assigned": 1,
+        "counts": {
+          "assigned": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 415,
+          "blocked_waf": 125,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:27:01.757000+00:00",
+      "mem_available_kib": 1601760,
+      "swap_used_kib": 5257164,
+      "openbot_memory_current": 6230667264,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 583,
+      "swap_out_pages_delta": 0,
+      "queue": {
+        "running": 1,
+        "assigned": 0,
+        "counts": {
+          "running": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 415,
+          "blocked_waf": 124,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:26:45.277000+00:00",
+      "mem_available_kib": 1684888,
+      "swap_used_kib": 5259724,
+      "openbot_memory_current": 6049071104,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 6844,
+      "swap_out_pages_delta": 0,
+      "queue": {
+        "running": 0,
+        "assigned": 0,
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 415,
+          "blocked_waf": 124,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:24:42.260000+00:00",
+      "mem_available_kib": 1818616,
+      "swap_used_kib": 5288140,
+      "openbot_memory_current": 5928394752,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 7297,
+      "swap_out_pages_delta": 0,
+      "queue": {
+        "running": 0,
+        "assigned": 0,
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 414,
+          "blocked_waf": 124,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    },
+    {
+      "at": "2026-11-05T12:21:34.883000+00:00",
+      "mem_available_kib": 1998700,
+      "swap_used_kib": 5319116,
+      "openbot_memory_current": 5872447488,
+      "openbot_oom_kill": 0,
+      "global_oom_kill": 28,
+      "memory_psi_full_avg10": 0.0,
+      "dispatch_ceiling": 1,
+      "tabs": 2,
+      "browser_contexts_including_default": 1,
+      "swap_in_pages_delta": 8660,
+      "swap_out_pages_delta": 108294,
+      "queue": {
+        "running": 0,
+        "assigned": 0,
+        "counts": {
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 413,
+          "blocked_waf": 124,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        }
+      }
+    }
+  ],
+  "memory_now": {
+    "at": "2026-11-05T12:39:35.084416+00:00",
+    "mem_available_kib": 2290064,
+    "swap_used_kib": 5419296,
+    "memory_psi": "some avg10=0.00 avg60=0.05 avg300=0.08 total=1128339082\nfull avg10=0.00 avg60=0.04 avg300=0.05 total=882798145",
+    "memory.current": "5875318784",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0"
+  },
+  "scheduler": {
+    "last_tick_at": {
+      "updated_at": "2026-11-05T12:38:03.111000+00:00",
+      "value": "2026-11-05T12:37:52.887000+00:00"
+    },
+    "last_tick_summary": {
+      "updated_at": "2026-11-05T12:38:03.117000+00:00",
+      "value": {
+        "at": "2026-11-05T12:37:52.887394+00:00",
+        "dispatched": 1,
+        "finished": 1,
+        "notifications": 0
+      }
+    },
+    "last_maintenance_at": {
+      "updated_at": "2026-11-05T12:34:02.151000+00:00",
+      "value": "2026-11-05T12:33:48.542000+00:00"
+    },
+    "capacity_last": {
+      "updated_at": "2026-11-05T12:38:02.003000+00:00",
+      "value": {
+        "snapshot_id": "S-20261105T123753-a8a962",
+        "snapshot_at": "2026-11-05T12:37:53.058237+00:00",
+        "at": "2026-11-05T12:38:02.003126+00:00",
+        "ready_before": 4,
+        "ready_target": 8,
+        "slots": 1,
+        "selected": 5,
+        "created": [],
+        "created_items": [],
+        "selected_items": [
+          {
+            "program": "indeed",
+            "candidate_id": "C-6039536dbb79901a08d2",
+            "host": "ch-fr.qa.indeed.net",
+            "path": "/{id}/3jvqi",
+            "category": "WATCH_IDOR_BAC",
+            "requires_auth": true,
+            "priority": 45
+          },
+          {
+            "program": "digicert",
+            "candidate_id": "C-2ca4694ed3205015f01a",
+            "host": "partners.digicert.com",
+            "path": "/auth/saml2/idp/sso.ashx",
+            "category": "WATCH_XSS",
+            "requires_auth": false,
+            "priority": 45
+          },
+          {
+            "program": "dell",
+            "candidate_id": "C-b698cf6ef16e7792f10c",
+            "host": "ak-jira-stage.gtie.dell.com",
+            "path": "/s/d41d8cd98f00b204e9800998ecf8427e-CDN/2lzfwt/{id}/vc30mn/7.4.6-j11/_/download/resources/com.xpandit.pl",
+            "category": "WATCH_IDOR_BAC",
+            "requires_auth": true,
+            "priority": 45
+          },
+          {
+            "program": "indeed",
+            "candidate_id": "C-27dcd24aaca3e294d5ff",
+            "host": "co.qa.indeed.net",
+            "path": "/{id}/3jvqi",
+            "category": "WATCH_IDOR_BAC",
+            "requires_auth": true,
+            "priority": 45
+          },
+          {
+            "program": "dell",
+            "candidate_id": "C-9d2c8180ca994987f226",
+            "host": "www.premierhelpdesk.dell.com",
+            "path": "/team/{id}/user/{id}",
+            "category": "WATCH_IDOR_BAC",
+            "requires_auth": true,
+            "priority": 45
+          }
+        ],
+        "candidate_skips": {
+          "C-69145edf3446e18794b9": "host_active",
+          "C-10e50f8181089578cef4": "host_active",
+          "C-f75255d5a8c06f412571": "host_active",
+          "C-d5bd7a6a3732812d2b87": "host_active",
+          "C-a8d170aae0b1920c80e7": "host_active",
+          "C-b818a1e3af6344b62871": "host_active",
+          "C-bb174cf7f13b98990969": "host_already_selected",
+          "C-6039536dbb79901a08d2": "quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+          "C-2ca4694ed3205015f01a": "quality_gate:low_existence_confidence,endpoint_not_verified",
+          "C-b698cf6ef16e7792f10c": "quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+          "C-27dcd24aaca3e294d5ff": "quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+          "C-9d2c8180ca994987f226": "quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+          "C-7d7e682696fc2799d392": "not_selected_capacity_or_fairness",
+          "C-8060df6f99fb8d47bdcc": "not_selected_capacity_or_fairness",
+          "C-70f605315ed071b6a3c3": "not_selected_capacity_or_fairness",
+          "C-95ccc102b3b214e8d2c8": "not_selected_capacity_or_fairness",
+          "C-5a762f0c3a576d270484": "not_selected_capacity_or_fairness",
+          "C-091301ee67f5266940ca": "not_selected_capacity_or_fairness",
+          "C-3e0e49b559626b060f7a": "not_selected_capacity_or_fairness",
+          "C-dd125c2736e104dda6e5": "not_selected_capacity_or_fairness",
+          "C-f38c375a59ec9543253c": "not_selected_capacity_or_fairness",
+          "C-312554776b0588097ce3": "not_selected_capacity_or_fairness",
+          "C-4fc4a8945f7392aaca1f": "not_selected_capacity_or_fairness",
+          "C-8b06631cdd8b3bbba5a7": "not_selected_capacity_or_fairness",
+          "C-7a7e306a7bd8d1cac013": "not_selected_capacity_or_fairness",
+          "C-ca59ac2796c8e6e2e3dd": "not_selected_capacity_or_fairness",
+          "C-82d32754e59afcc5314d": "not_selected_capacity_or_fairness",
+          "C-22dfb66e1605f858ab2e": "not_selected_capacity_or_fairness",
+          "C-ee99dfcc8d96c0999ac8": "not_selected_capacity_or_fairness",
+          "C-f967bbc70ba5be78742b": "not_selected_capacity_or_fairness",
+          "C-8a0809ca35cb1952543e": "not_selected_capacity_or_fairness",
+          "C-45aa7870f9400ac751f6": "not_selected_capacity_or_fairness",
+          "C-c8b62baebb375d666160": "not_selected_capacity_or_fairness",
+          "C-27e553a4223686aa27cf": "not_selected_capacity_or_fairness",
+          "C-0aed07f8e2eeeb715431": "not_selected_capacity_or_fairness",
+          "C-927040dc8f87080eede4": "not_selected_capacity_or_fairness",
+          "C-9c26211f9288b1c91348": "not_selected_capacity_or_fairness",
+          "C-a396a28f4703ed6eb2a0": "not_selected_capacity_or_fairness",
+          "C-04d1d90a55373ae328d3": "not_selected_capacity_or_fairness",
+          "C-34c0eb8b10ae5f69cc2c": "not_selected_capacity_or_fairness",
+          "C-74322c53dfd08ea22543": "not_selected_capacity_or_fairness",
+          "C-2ddc8be9d317e3e4c490": "not_selected_capacity_or_fairness",
+          "C-8d5c23c76b456e4ef354": "not_selected_capacity_or_fairness",
+          "C-2b6c548d6dff99b7c1a4": "not_selected_capacity_or_fairness"
+        },
+        "reasons": [
+          "ch-fr.qa.indeed.net: quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+          "partners.digicert.com: quality_gate:low_existence_confidence,endpoint_not_verified",
+          "ak-jira-stage.gtie.dell.com: quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+          "co.qa.indeed.net: quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing",
+          "www.premierhelpdesk.dell.com: quality_gate:low_existence_confidence,endpoint_not_verified,auth_context_missing"
+        ],
+        "skipped": {
+          "wien": "no_eligible_target"
+        },
+        "dry_run": false,
+        "memory_level": "ok",
+        "cap_mode": "unlimited",
+        "next_eligible_at": null,
+        "parity": {
+          "consistent": true,
+          "discrepancies": [],
+          "gate_released_ids": [],
+          "scheduler_selected_ids": [
+            "C-27dcd24aaca3e294d5ff",
+            "C-2ca4694ed3205015f01a",
+            "C-6039536dbb79901a08d2",
+            "C-9d2c8180ca994987f226",
+            "C-b698cf6ef16e7792f10c"
+          ]
+        },
+        "filter_counts": {
+          "wien": {
+            "normal_priority": {
+              "endpoints_seen": 2080,
+              "noise_or_missing_host": 1768,
+              "host_cooldown": 300,
+              "static_asset": 9,
+              "no_available_specialist": 1,
+              "no_semantic_signal": 1,
+              "category_hypotheses": 1,
+              "execution_dedup:tested_with_evidence": 1
+            },
+            "lower_priority": {
+              "endpoints_seen": 2080,
+              "noise_or_missing_host": 1794,
+              "host_cooldown": 277,
+              "static_asset": 9
+            }
+          },
+          "indeed": {
+            "normal_priority": {
+              "endpoints_seen": 20000,
+              "host_cooldown": 18491,
+              "noise_or_missing_host": 170,
+              "static_asset": 607,
+              "no_semantic_signal": 694,
+              "category_hypotheses": 36,
+              "quality:low_existence_confidence": 34,
+              "quality:endpoint_not_verified": 33,
+              "quality:auth_context_missing": 34,
+              "discovery_already_attempted": 4,
+              "execution_dedup:needs_review_manual": 1,
+              "no_observed_input": 2,
+              "auth_session_missing": 1,
+              "auth_deferred_persisted": 1,
+              "discovery_required": 29,
+              "quality:endpoint_not_found": 1,
+              "observed_waf_or_not_found": 1
+            }
+          },
+          "digicert": {
+            "normal_priority": {
+              "endpoints_seen": 634,
+              "static_like_without_strong_input": 2,
+              "host_cooldown": 354,
+              "noise_or_missing_host": 93,
+              "category_hypotheses": 58,
+              "coverage_cooldown": 1,
+              "quality:low_existence_confidence": 28,
+              "quality:endpoint_not_verified": 16,
+              "quality:functionality_unknown": 5,
+              "quality:observed_request_input_missing": 5,
+              "discovery_already_attempted": 8,
+              "no_semantic_signal": 47,
+              "execution_dedup:needs_review_manual": 10,
+              "no_available_specialist": 21,
+              "host_cooldown_path_verified": 1,
+              "quality:auth_context_missing": 22,
+              "quality:object_identifier_not_observed": 4,
+              "execution_dedup:tested_with_evidence": 3,
+              "static_asset": 50,
+              "no_observed_input": 12,
+              "execution_dedup:failed_manual": 7,
+              "below_min_priority": 2,
+              "quality:endpoint_not_found": 12,
+              "quality:fresh_access_denial": 7,
+              "observed_waf_or_not_found": 12,
+              "quality:upload_surface_not_observed": 1,
+              "auth_session_missing": 8,
+              "auth_deferred_persisted": 8,
+              "discovery_required": 7
+            }
+          },
+          "dell": {
+            "normal_priority": {
+              "endpoints_seen": 2400,
+              "noise_or_missing_host": 42,
+              "static_asset": 306,
+              "host_cooldown": 1911,
+              "category_hypotheses": 68,
+              "quality:low_existence_confidence": 29,
+              "quality:endpoint_not_verified": 24,
+              "quality:auth_context_missing": 13,
+              "discovery_required": 13,
+              "no_available_specialist": 65,
+              "no_semantic_signal": 10,
+              "execution_dedup:tested_with_evidence": 6,
+              "quality:new_input_behavior_not_observed": 2,
+              "below_min_priority": 2,
+              "coverage_cooldown": 21,
+              "execution_dedup:needs_review_manual": 8,
+              "quality:object_binding_surface_not_observed": 3,
+              "discovery_already_attempted": 13,
+              "execution_dedup:failed_manual": 2,
+              "host_cooldown_path_verified": 1,
+              "quality:endpoint_not_found": 3,
+              "quality:observed_request_input_missing": 2,
+              "observed_waf_or_not_found": 3,
+              "quality:functionality_unknown": 2,
+              "quality:url_fetch_parameter_not_observed": 1
+            }
+          }
+        },
+        "scan_offsets": {
+          "wien": 10002,
+          "indeed": 26789,
+          "digicert": 11,
+          "dell": 33839
+        },
+        "available_roles": [
+          "WATCH_BUSINESS_LOGIC",
+          "WATCH_FILE_UPLOAD",
+          "WATCH_IDOR_BAC",
+          "WATCH_INJECTION",
+          "WATCH_MASS_ASSIGNMENT",
+          "WATCH_SSRF",
+          "WATCH_XSS"
+        ]
+      }
+    },
+    "natural_tick_audit_updated_at": "2026-11-05T12:34:02.156000+00:00",
+    "natural_ticks": [
+      {
+        "tick_id": "NT-20261105T120618-9592e5bc20ba",
+        "at": "2026-11-05T12:06:18.494000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "9592e5bc20ba4ce19ab04d410db5f7e8",
+        "snapshot_id": "S-20261105T120618-4f3b8f",
+        "capacity_skip": {},
+        "scheduler_selected_ids": [
+          "C-2be84b80436c59f85995",
+          "C-4096c3aac719fefb9ef7",
+          "C-d34bbc668cc773b0f385",
+          "C-fda1c90bca3fd284dea5",
+          "C-ff1d7b7bbf6aa00f8ac8"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-29ac1f"
+        ],
+        "queue_counts": {
+          "blocked_rate_limit": 9,
+          "completed": 412,
+          "failed": 217,
+          "blocked_auth": 2,
+          "blocked_waf": 121,
+          "queued": 4,
+          "needs_review": 232,
+          "assigned": 1
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "low",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T120922-84416dff974b",
+        "at": "2026-11-05T12:09:22.697000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "84416dff974b4521b69422ae010bfa24",
+        "snapshot_id": "S-20261105T120923-d19c48",
+        "capacity_skip": {
+          "wien": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2c3ea149d2f5cf418267",
+          "C-33fe3235fd6f77f3090d",
+          "C-9c46a01bb98b29dbcbf8",
+          "C-e4ed9b78031be4504419",
+          "C-e9fa2063d3f3f2478d8c"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [],
+        "queue_counts": {
+          "blocked_waf": 121,
+          "completed": 412,
+          "failed": 217,
+          "blocked_auth": 2,
+          "blocked_rate_limit": 9,
+          "queued": 4,
+          "needs_review": 232,
+          "assigned": 1
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "low",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T121223-160261353997",
+        "at": "2026-11-05T12:12:23.598000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "16026135399748f291d69ac7c8527c27",
+        "snapshot_id": "S-20261105T121223-3e8663",
+        "capacity_skip": {},
+        "scheduler_selected_ids": [
+          "C-2ca4694ed3205015f01a",
+          "C-33fe3235fd6f77f3090d",
+          "C-d0cd2abd8bbcd3701077",
+          "C-d34bbc668cc773b0f385",
+          "C-ff1d7b7bbf6aa00f8ac8"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-9e773f"
+        ],
+        "queue_counts": {
+          "blocked_waf": 121,
+          "completed": 413,
+          "failed": 217,
+          "blocked_auth": 2,
+          "blocked_rate_limit": 9,
+          "queued": 4,
+          "needs_review": 232,
+          "assigned": 1
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "ok",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T121526-701991f4bdba",
+        "at": "2026-11-05T12:15:26.510000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "701991f4bdba45d4bb1b70aa6b5f3959",
+        "snapshot_id": "S-20261105T121526-798889",
+        "capacity_skip": {
+          "wien": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2c3ea149d2f5cf418267",
+          "C-35541d51d2fd83ef4a85",
+          "C-59490f41c0bef13d1201",
+          "C-cab8c20af3299e8fb583",
+          "C-fda1c90bca3fd284dea5"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-40a4e7"
+        ],
+        "queue_counts": {
+          "blocked_rate_limit": 9,
+          "completed": 413,
+          "failed": 217,
+          "blocked_auth": 2,
+          "blocked_waf": 122,
+          "queued": 4,
+          "needs_review": 232,
+          "assigned": 1
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "ok",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T121828-7b80b53e9ae1",
+        "at": "2026-11-05T12:18:28.498000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "7b80b53e9ae143468937896111125713",
+        "snapshot_id": "S-20261105T121828-5aab95",
+        "capacity_skip": {
+          "indeed": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2ca4694ed3205015f01a",
+          "C-33fe3235fd6f77f3090d",
+          "C-89cbcb7c3a8f026ff708",
+          "C-8c9dedba6e07ff5a1bf8",
+          "C-a0ae6e57340dbb28993b"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-177322"
+        ],
+        "queue_counts": {
+          "blocked_rate_limit": 9,
+          "completed": 413,
+          "failed": 218,
+          "blocked_auth": 2,
+          "blocked_waf": 123,
+          "queued": 4,
+          "needs_review": 232,
+          "assigned": 1
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "low",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T122134-ec3cce255748",
+        "at": "2026-11-05T12:21:34.874000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "ec3cce25574841e686a8d87e74956838",
+        "snapshot_id": "S-20261105T122135-d8d746",
+        "capacity_skip": {
+          "wien": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2c3ea149d2f5cf418267",
+          "C-33fe3235fd6f77f3090d",
+          "C-b698cf6ef16e7792f10c",
+          "C-d34bbc668cc773b0f385",
+          "C-e119d5c1742cec0facd1"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-6a6040"
+        ],
+        "queue_counts": {
+          "blocked_waf": 124,
+          "completed": 413,
+          "failed": 218,
+          "blocked_auth": 2,
+          "blocked_rate_limit": 9,
+          "queued": 4,
+          "needs_review": 232,
+          "assigned": 1
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "ok",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T122442-2ccd9fe29180",
+        "at": "2026-11-05T12:24:42.248000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "2ccd9fe291804e67939a8e7a77d9c7f2",
+        "snapshot_id": "S-20261105T122442-bdbc90",
+        "capacity_skip": {
+          "wien": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2c3ea149d2f5cf418267",
+          "C-33fe3235fd6f77f3090d",
+          "C-d60c2a4b40ecff579c0c",
+          "C-e4ed9b78031be4504419",
+          "C-e9fa2063d3f3f2478d8c"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-4a8f8b"
+        ],
+        "queue_counts": {
+          "assigned": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 414,
+          "blocked_waf": 124,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "ok",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T122743-c20fab210cb3",
+        "at": "2026-11-05T12:27:43.551000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "c20fab210cb34b6f983e5e4000aa1cf0",
+        "snapshot_id": "S-20261105T122743-ab099f",
+        "capacity_skip": {
+          "wien": "no_eligible_target",
+          "indeed": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2ca4694ed3205015f01a",
+          "C-33fe3235fd6f77f3090d",
+          "C-a93ce145d0ebc6f43e77"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [],
+        "queue_counts": {
+          "assigned": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 415,
+          "blocked_waf": 125,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "low",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T123048-b016b587f977",
+        "at": "2026-11-05T12:30:48.232000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "b016b587f9774a81912fbd300d3a8110",
+        "snapshot_id": "S-20261105T123048-a50ea2",
+        "capacity_skip": {
+          "wien": "no_eligible_target",
+          "indeed": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2c3ea149d2f5cf418267",
+          "C-2ca4694ed3205015f01a",
+          "C-33fe3235fd6f77f3090d",
+          "C-85e98ac4f6d8a114a6f1"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-767ee5"
+        ],
+        "queue_counts": {
+          "assigned": 1,
+          "needs_review": 232,
+          "blocked_auth": 2,
+          "failed": 218,
+          "completed": 415,
+          "blocked_waf": 126,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "ok",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      },
+      {
+        "tick_id": "NT-20261105T123348-055ef540558f",
+        "at": "2026-11-05T12:33:48.542000+00:00",
+        "source": "systemd_fallback",
+        "systemd_invocation_id": "055ef540558f481ca40b38a70efc2d29",
+        "snapshot_id": "S-20261105T123349-efeefc",
+        "capacity_skip": {
+          "wien": "no_eligible_target",
+          "indeed": "no_eligible_target"
+        },
+        "scheduler_selected_ids": [
+          "C-2ca4694ed3205015f01a",
+          "C-32c42f937ba087fbfcee",
+          "C-33fe3235fd6f77f3090d",
+          "C-3d82d270c4f45a0f3b25",
+          "C-d628abeff64cdd407484"
+        ],
+        "created_task_ids": [],
+        "dispatch_task_ids": [
+          "T-20261105-f3b8ac"
+        ],
+        "queue_counts": {
+          "assigned": 1,
+          "needs_review": 232,
+          "completed": 415,
+          "failed": 218,
+          "blocked_auth": 2,
+          "blocked_waf": 127,
+          "blocked_rate_limit": 9,
+          "queued": 4
+        },
+        "running": 0,
+        "assigned": 1,
+        "memory_level": "ok",
+        "dispatch_ceiling": 1,
+        "parity_discrepancies": []
+      }
+    ],
+    "not_invoked_by_this_audit": true
+  },
+  "services": {
+    "openbot.service": {
+      "returncode": 0,
+      "stdout": "MainPID=2175735\nResult=success\nExecMainStartTimestamp=Thu 2026-11-05 06:59:14 +0330\nExecMainExitTimestamp=\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Thu 2026-11-05 06:59:14 +0330",
+      "stderr": ""
+    },
+    "bughunt-tick.timer": {
+      "returncode": 0,
+      "stdout": "NextElapseUSecRealtime=\nLastTriggerUSec=Thu 2026-11-05 16:06:55 +0330\nResult=success\nActiveState=active\nSubState=waiting\nActiveEnterTimestamp=Mon 2026-11-02 13:11:58 +0330",
+      "stderr": ""
+    },
+    "bughunt-tick.service": {
+      "returncode": 0,
+      "stdout": "MainPID=0\nResult=success\nExecMainStartTimestamp=Thu 2026-11-05 16:06:56 +0330\nExecMainExitTimestamp=Thu 2026-11-05 16:06:56 +0330\nActiveState=inactive\nSubState=dead\nActiveEnterTimestamp=",
+      "stderr": ""
+    },
+    "bughunt-oob.service": {
+      "returncode": 0,
+      "stdout": "MainPID=1549349\nResult=success\nExecMainStartTimestamp=Wed 2026-11-04 14:37:43 +0330\nExecMainExitTimestamp=\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Wed 2026-11-04 14:37:43 +0330",
+      "stderr": ""
+    },
+    "bughunt-broker.service": {
+      "returncode": 0,
+      "stdout": "MainPID=2175706\nResult=success\nExecMainStartTimestamp=Thu 2026-11-05 06:59:12 +0330\nExecMainExitTimestamp=\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Thu 2026-11-05 06:59:12 +0330",
+      "stderr": ""
+    }
+  },
+  "limitations": [
+    "bb status/readiness commands were not called because their implementations make local API calls; only stored Mongo metadata and /proc/systemd telemetry were read.",
+    "This snapshot does not prove current target reachability or live authenticated session usability."
+  ]
+}

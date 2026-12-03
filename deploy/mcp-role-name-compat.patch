@@ -1,0 +1,19 @@
+--- /opt/watch/mcp/mcp_policy.py
++++ /opt/watch/mcp/mcp_policy.py
+@@ -180,7 +180,15 @@
+     """OpenBot names carry a role and a title: 'WATCH_XSS — XSS & Client-Side'."""
+     if not isinstance(name, str):
+         return None
+-    return re.split(r"\s+[—–-]\s+", name.strip(), maxsplit=1)[0].strip() or None
++    aliases = {
++        "Coordinator": "WATCH_COORDINATOR", "Target Prioritizer": "WATCH_PRIORITIZER",
++        "IDOR Hunter": "WATCH_IDOR_BAC", "SSRF Hunter": "WATCH_SSRF",
++        "XSS Hunter": "WATCH_XSS", "Mass Assignment Hunter": "WATCH_MASS_ASSIGNMENT",
++        "Injection Hunter": "WATCH_INJECTION", "Auth & Sessions": "WATCH_AUTH_SESSION",
++        "Business Logic Hunter": "WATCH_BUSINESS_LOGIC", "File Upload Hunter": "WATCH_FILE_UPLOAD",
++        "Security Research": "WATCH_SECURITY_RESEARCH", "Validator": "WATCH_VALIDATOR",
++    }
++    return aliases.get(name.strip()) or re.split(r"\s+[—–-]\s+", name.strip(), maxsplit=1)[0].strip() or None
+ 
+ 
+ def agent_from_session(session_id: str | None) -> str | None:

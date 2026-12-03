@@ -1,0 +1,288 @@
+--- bughunt/browser_capture.py (before)
++++ bughunt/browser_capture.py (after)
+@@ -17,11 +17,12 @@
+ from pathlib import Path
+ from urllib.parse import parse_qsl, urlparse
+ 
+-from . import auth, config, db, intel
+-
+-CHROMIUM = os.environ.get(
+-    "BUGHUNT_CHROMIUM",
+-    "/root/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome")
++from . import auth, config, coverage, db, http_policy, intel, resource_guard
++
++# An explicit operator override remains supported.  Otherwise Playwright's
++# executable_path selects its matching full Chromium in the caller's cache;
++# launch's implicit headless-shell default may not be installed there.
++CHROMIUM = os.environ.get("BUGHUNT_CHROMIUM", "").strip()
+ _EXCLUDE = re.compile(
+     r"(analytics|doubleclick|googletagmanager|google-analytics|adobedc|"
+     r"demdex|sentry|newrelic|datadog|/cdn-cgi/|captcha|challenge|"
+@@ -38,12 +39,50 @@
+     return 0
+ 
+ 
++def _resource_block(before_kib: int) -> dict | None:
++    """A new browser requires a current, healthy Resource Guard sample."""
++    resource = {}
++    reason = "current Resource Guard sample unavailable; browser capture skipped"
++    try:
++        resource = db.get_state("resource_guard", {})
++        sampled_at = resource.get("at")
++        if not isinstance(sampled_at, datetime):
++            raise ValueError("missing sample timestamp")
++        sampled_at = sampled_at.replace(tzinfo=sampled_at.tzinfo or timezone.utc)
++        age = (datetime.now(timezone.utc) - sampled_at).total_seconds()
++        if not 0 <= age < 600:
++            reason = "Resource Guard sample stale; browser capture skipped"
++        else:
++            ceiling = min(int(resource["dispatch_ceiling"]),
++                          resource_guard.dispatch_ceiling(resource),
++                          resource_guard.dispatch_ceiling({"mem_available_kib": before_kib}))
++            if ceiling >= 2:
++                return None
++            return {"ok": False, "result": "RESOURCE_GUARD",
++                    "reason": "Resource Guard dispatch ceiling below 2; browser capture skipped",
++                    "dispatch_ceiling": ceiling, "resource_at": sampled_at.isoformat(),
++                    "mem_available_kib": before_kib}
++    except Exception:
++        # Admission must not become permissive when telemetry cannot be read.
++        pass
++    return {"ok": False, "result": "RESOURCE_GUARD", "reason": reason,
++            "mem_available_kib": before_kib}
++
++
+ def _redact_text(text: str, limit: int = 500) -> str:
+     text = config.redact(text or "")
+     text = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "<email>", text)
+     text = re.sub(r"\b[A-Za-z0-9_+/=-]{40,}\b", "<opaque-value>", text)
+     text = re.sub(r"\s+", " ", text).strip()
+     return text[:limit]
++
++
++def _response_headers(headers: dict) -> dict:
++    return {key: _redact_text(value, 500)
++            for key, value in headers.items()
++            if key.lower() in {"content-type", "server", "cf-mitigated", "cf-ray",
++                               "x-amzn-waf-action", "retry-after", "www-authenticate",
++                               "x-iinfo", "x-cdn"}}
+ 
+ 
+ def _schema(value):
+@@ -70,7 +109,9 @@
+     return out or None
+ 
+ 
+-def _body_keys(body: str) -> list[str]:
++def _body_keys(body: str, content_type: str = "") -> list[str]:
++    if "application/x-www-form-urlencoded" in content_type.lower():
++        return list(dict.fromkeys(name for name, _ in parse_qsl(body, keep_blank_values=True)))
+     try:
+         data = json.loads(body)
+     except (TypeError, ValueError):
+@@ -94,11 +135,22 @@
+         return {"ok": False, "result": "OUT_OF_SCOPE", "reason": "URL host mismatch"}
+     if not auth.host_in_program_scope(program, host):
+         return {"ok": False, "result": "OUT_OF_SCOPE", "reason": "host outside program scope"}
++    try:
++        cooldown = coverage.host_blocked(program, host)
++    except Exception:
++        return {"ok": False, "result": "NOT_SENT", "reason": "host_cooldown_unavailable",
++                "request_count": 0}
++    if cooldown:
++        return {"ok": False, "result": "NOT_SENT", "reason": "active_host_cooldown",
++                "request_count": 0}
+     before_kib = _mem_available_kib()
+     if before_kib and before_kib < 1_500_000:
+         return {"ok": False, "result": "RESOURCE_GUARD",
+                 "reason": "MemAvailable below 1.5 GiB; browser capture skipped",
+                 "mem_available_kib": before_kib}
++    resource_block = _resource_block(before_kib)
++    if resource_block:
++        return resource_block
+     capture_id = capture_id or (f"browser-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}-"
+                                 f"{secrets.token_hex(3)}")
+     started = datetime.now(timezone.utc)
+@@ -106,11 +158,34 @@
+     page_error = ""
+     title = ""
+     body_text = ""
++    blocking: dict = {}
++    main_response: dict = {}
++    evidence_dir = config.REPORTS / "evidence" / "browser"
++    evidence_path = evidence_dir / f"{capture_id}.json"
++
++    def evidence_failure(exc: OSError, after_kib: int) -> dict:
++        return {"ok": False, "result": "TOOL_ERROR", "capture_id": capture_id,
++                "evidence_path": None, "request_count": len(captures),
++                "api_paths": [], "mem_available_before_kib": before_kib,
++                "mem_available_after_kib": after_kib,
++                "error": f"evidence_unavailable: {_redact_text(str(exc), 300)}",
++                "capture_error": page_error}
++
++    # Refuse to navigate when durable evidence cannot be created.  Reserve a
++    # private file before launch rather than discovering a permissions failure
++    # after target traffic, and never replace an earlier capture's evidence.
++    try:
++        evidence_dir.mkdir(parents=True, exist_ok=True)
++        descriptor = os.open(evidence_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o640)
++        os.close(descriptor)
++    except OSError as exc:
++        return evidence_failure(exc, before_kib)
+     try:
+         from playwright.sync_api import sync_playwright
+         with sync_playwright() as playwright:
+             browser = playwright.chromium.launch(
+-                headless=True, executable_path=CHROMIUM,
++                headless=True,
++                executable_path=CHROMIUM or playwright.chromium.executable_path,
+                 args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu",
+                       "--disable-extensions", "--disable-background-networking",
+                       "--js-flags=--max-old-space-size=256"])
+@@ -118,11 +193,11 @@
+                                           service_workers="block")
+             page = context.new_page()
+             page.route("**/*", lambda route: route.abort()
+-                       if route.request.resource_type in ("image", "media", "font")
++                       if blocking or route.request.resource_type in ("image", "media", "font")
+                        else route.continue_())
+ 
+             def on_response(response):
+-                if len(captures) >= max_api:
++                if blocking or len(captures) >= max_api:
+                     return
+                 request = response.request
+                 if request.resource_type not in ("xhr", "fetch"):
+@@ -138,6 +213,18 @@
+                         return
+                     raw = response.body()
+                     text = raw.decode("utf-8", "replace")
++                    headers = _response_headers(response.headers)
++                    diagnosis = http_policy.classify(response.status, headers, text[:120000])
++                    if diagnosis.get("stop") and not blocking:
++                        blocking.update(diagnosis)
++                    request_type = request.headers.get("content-type", "")
++                    body_keys = _body_keys(request.post_data or "", request_type)
++                    try:
++                        request_schema = _schema(json.loads(request.post_data or ""))
++                    except (TypeError, ValueError):
++                        request_schema = ({"type": "form", "keys": body_keys}
++                                          if "application/x-www-form-urlencoded" in request_type.lower()
++                                          else None)
+                     try:
+                         data = json.loads(text)
+                     except (TypeError, ValueError):
+@@ -149,10 +236,13 @@
+                         "query_parameters": [name for name, _ in
+                                              parse_qsl(target.query, keep_blank_values=True)],
+                         "request_body": _redact_text(request.post_data or "", 2000),
+-                        "request_body_keys": _body_keys(request.post_data or ""),
+-                        "request_content_type": request.headers.get("content-type", ""),
++                        "request_body_keys": body_keys,
++                        "request_body_schema": request_schema,
++                        "request_content_type": request_type,
+                         "status": response.status,
+                         "content_type": content_type,
++                        "response_headers": headers,
++                        "diagnosis": diagnosis,
+                         "response_sha256": hashlib.sha256(raw).hexdigest()[:32],
+                         "response_schema": _schema(data) if data is not None else None,
+                         "semantic": _semantic_summary(data),
+@@ -164,7 +254,20 @@
+ 
+             page.on("response", on_response)
+             response = page.goto(url, wait_until="domcontentloaded", timeout=30000)
+-            page.wait_for_timeout(max(0, min(int(wait_ms), 20000)))
++            if response and not blocking:
++                headers = _response_headers(response.headers)
++                # Playwright buffers text() before this slice; the classifier
++                # and retained evidence are bounded, not the transport read.
++                main_text = response.text()[:120000]
++                diagnosis = http_policy.classify(response.status, headers, main_text)
++                main_response = {"url": response.url, "status": response.status,
++                                 "response_headers": headers,
++                                 "excerpt": _redact_text(main_text[:2000], 500),
++                                 "diagnosis": diagnosis}
++                if diagnosis.get("stop"):
++                    blocking.update(diagnosis)
++            if not blocking:
++                page.wait_for_timeout(max(0, min(int(wait_ms), 20000)))
+             title = page.title()
+             body_text = page.evaluate(
+                 "document.body ? document.body.innerText.slice(0,1200) : ''")[:1200]
+@@ -175,9 +278,6 @@
+         page_error = f"{type(exc).__name__}: {str(exc)[:300]}"
+     after_kib = _mem_available_kib()
+     captured_at = datetime.now(timezone.utc)
+-    evidence_dir = config.REPORTS / "evidence" / "browser"
+-    evidence_dir.mkdir(parents=True, exist_ok=True)
+-    evidence_path = evidence_dir / f"{capture_id}.json"
+     evidence = {
+         "capture_id": capture_id, "program": program, "host": host,
+         "url": url, "started_at": started.isoformat(),
+@@ -187,15 +287,20 @@
+         "request_count": len(captures), "captures": captures,
+         "title": title, "body_excerpt": _redact_text(body_text, 500),
+         "error": page_error,
++        "blocking": blocking,
++        "main_response": main_response,
+     }
+-    evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+-    evidence_path.chmod(0o640)
++    try:
++        evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
++    except OSError as exc:
++        # No intel may claim durable browser evidence when the write failed.
++        return evidence_failure(exc, after_kib)
+ 
+     # Persist one intel record per observed API path/method.  Different bodies
+     # with different semantic totals are the only justification for an oracle.
+     by_key: dict[tuple[str, str], list[dict]] = {}
+     for row in captures:
+-        if row.get("error") or not row.get("status"):
++        if blocking or row.get("error") or not row.get("status"):
+             continue
+         by_key.setdefault((row["method"], row["path"]), []).append(row)
+     records = []
+@@ -224,7 +329,8 @@
+                                  f"semantic={base.get('semantic')}"],
+             url_kind="observed", http_verified=True,
+             final_status=base["status"], endpoint_valid=base["status"] < 400,
+-            waf_blocked=False, confidence_score=0.9)
++            waf_blocked=base.get("diagnosis", {}).get("kind") == "BLOCKED_WAF",
++            confidence_score=0.9)
+         record.update({
+             "observation": {
+                 **{key: record.get(key) for key in ("observed_status", "final_status", "content_type",
+@@ -237,20 +343,28 @@
+             "browser_capture_id": capture_id,
+             "browser_evidence_path": str(evidence_path),
+             "request_body_template": base.get("request_body") or "",
+-            "request_body_schema": base.get("response_schema"),
++            "request_body_schema": base.get("request_body_schema"),
+             "semantic_oracle": oracle,
+             "semantic_oracle_reason": reason,
+             "semantic_oracle_evidence": [str(evidence_path)] if oracle else [],
+             "semantic_oracle_at": captured_at if oracle else None,
+             "semantic_oracle_detail": semantics if oracle else [],
+         })
++        intel.attach_request_metadata(
++            record, body=base.get("request_body") or "",
++            request_content_type=base.get("request_content_type") or "",
++            response_body=base.get("excerpt") or "",
++            request_evidence=[str(evidence_path)],
++            response_evidence=[str(evidence_path)], role="baseline")
+         intel.upsert(record)
+         records.append({"method": method, "path": path,
+                         "observed_body_parameters": body_names,
+                         "semantic_oracle": oracle, "reason": reason,
+                         "status": base["status"]})
+-    return {"ok": not page_error, "result": "OBSERVED" if not page_error else "TOOL_ERROR",
++    return {"ok": not page_error and not blocking,
++            "result": blocking.get("kind") or ("OBSERVED" if not page_error else "TOOL_ERROR"),
+             "capture_id": capture_id, "evidence_path": str(evidence_path),
+             "request_count": len(captures), "api_paths": records,
+             "mem_available_before_kib": before_kib,
+-            "mem_available_after_kib": after_kib, "error": page_error}
++            "mem_available_after_kib": after_kib, "error": page_error,
++            "blocking": blocking}

@@ -1,0 +1,90 @@
+{
+  "generated_at": "2026-11-05T12:25:56.851295+00:00",
+  "inspected_at": "2026-11-05T12:18:29.507271+00:00",
+  "files_changed": [
+    "bughunt/browser_capture.py",
+    "tests/test_browser_capture_runtime.py"
+  ],
+  "configuration_fix": {
+    "implemented": true,
+    "browser_selection": "BUGHUNT_CHROMIUM override or playwright.chromium.executable_path",
+    "playwright_version": "1.64.1",
+    "matching_revision": "1248",
+    "matching_version": "156.0.8078.4",
+    "outside_repository_configuration_changed": false
+  },
+  "runtime_identity": {
+    "openbot_service_user": "openbot",
+    "openbot_uid": 999,
+    "openbot_home": "/var/lib/openbot",
+    "broker_service_user": "root",
+    "broker_home": "/root",
+    "capture_route": "bb intel capture invokes browser_capture.capture directly under caller identity"
+  },
+  "installed_browser": {
+    "path": "/var/lib/openbot/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome",
+    "openbot_readable_executable": true,
+    "observed_version_command": "Google Chrome for Testing 156.0.8078.4",
+    "old_root_chromium1234_accessible_to_openbot": false,
+    "package_matching_browser_also_installed_in_root_cache": true,
+    "download_performed": false
+  },
+  "evidence_directory": {
+    "path": "/opt/watch/reports/bug-hunters/evidence/browser",
+    "openbot_writable_searchable_metadata_check": true,
+    "actual_openbot_file_creation_performed": false,
+    "implementation": "exclusive private file reservation before driver/navigation; OSError returns TOOL_ERROR without promotion; late write failure cannot upsert intel"
+  },
+  "resource_guard": {
+    "sample_at": "2026-11-05T12:18:28.514000+00:00",
+    "stored_dispatch_ceiling": 1,
+    "recomputed_dispatch_ceiling": 1,
+    "mem_available_kib": 1462472,
+    "openbot_memory_current": 6356430848,
+    "browser_requires_dispatch_ceiling": 2,
+    "sample_max_age_seconds": 600,
+    "missing_stale_malformed_unreadable_samples": "defer browser capture"
+  },
+  "actual_browser_launch": {
+    "performed": false,
+    "status": "DEFERRED_RESOURCE_GUARD",
+    "reason": "Resource Guard ceiling 1 below browser admission threshold 2; memory also below existing 1500000 KiB preflight",
+    "about_blank_navigation_performed": false
+  },
+  "runtime_safety": {
+    "target_http_requests_sent": 0,
+    "services_restarted": false,
+    "outside_repository_permission_changes": false,
+    "active_host_cooldown": "NOT_SENT with active_host_cooldown before files/driver; lookup errors fail closed",
+    "blocked_response_handling": "Classify main document immediately after goto and same-origin API responses; WAF/auth/rate/access denial skips waiting, aborts subsequent routes and prevents all intel promotion. Main HTTP200 Imperva and403 without API captures covered by offline regression."
+  },
+  "tests": [
+    {
+      "command": ".venv/bin/python -m unittest discover -s tests -p test_browser_capture_runtime.py -v",
+      "mode": "mocked offline Playwright and database",
+      "passed": 18,
+      "failed": 0,
+      "elapsed_seconds": 0.131
+    },
+    {
+      "command": ".venv/bin/python -m unittest discover -s tests -p test_browser_body_intake.py -v",
+      "mode": "mocked offline",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "command": ".venv/bin/python -m unittest discover -s tests -p test_oom_recovery.py -v",
+      "passed": 8,
+      "errors": 1,
+      "limitation": "Existing test_offset_wraps_using_filtered_count does not mock capacity._active_hosts; attempted local Mongo socket was rejected by sandbox. No retry or escalation performed."
+    }
+  ],
+  "diff": {
+    "before_file": "stage14-artifacts/browser_capture.before.py",
+    "patch_file": "stage14-artifacts/browser_capture.diff",
+    "baseline_source": "Reconstructed pre-edit snapshot from stage12 backup plus the unchanged pre-existing observation metadata stanza visible in the initial source read.",
+    "before_sha256": "387410e50334c670e8c32350f6d07ba3e04f5300943fbb2eb15ea6db9b0037cb",
+    "after_sha256": "ccac4543a7c909240b661c8232d3c8c1066e6f46738306e3285db122464fd86d"
+  },
+  "response_buffering_limitation": "Playwright response.body()/response.text() buffers the response before Python slicing. Classifier input is bounded to120000 characters and saved main excerpt to500 characters (redacted from at most2000); transport read size remains unbounded by this patch."
+}

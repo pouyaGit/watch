@@ -1,0 +1,12 @@
+{
+  "bughunt/intel.py": "122e3d0e1d87f9d4fb43d8a5f3a97933dfb7ea57eb6ba671543182f2ad2e4754",
+  "bughunt/scoring.py": "196488d2754443416126b448d6db21f51a115a6a89a582e49609e2c064b3ccc6",
+  "bughunt/capacity.py": "7f9676b26c91716f445939d663241605a864e353c8da4807c436d157f48bc468",
+  "bughunt/coverage.py": "adfcbdcc3c3f75a9b032fb7b007a040cc57fad54f7abc58074064271ed8f9cfd",
+  "bughunt/tasks.py": "c55145183f663a77e632af3d6c5ecba5f37ab5677ae973cef100efc37bd2901a",
+  "bughunt/hypotheses.py": "d74ab3297be6e319e0084ac9b5e001a660d08ca8457577df704dad93850f5554",
+  "bughunt/browser_capture.py": "ccac4543a7c909240b661c8232d3c8c1066e6f46738306e3285db122464fd86d",
+  "tests/test_network_input_metadata.py": "56373084fdcec01e6933f7a218f14c8570225696fbb9e6903b77a5d24ba94af6",
+  "tests/test_stage14_admission.py": "c54ab420682cf21cab17522d893a47639c369c4f0be552d929ad204e04dd32e0",
+  "tests/test_browser_capture_runtime.py": "901e4fce61bbe9e6eea78cc543cacbadae3dd6a8081e51d7789710a9eacf0e77"
+}

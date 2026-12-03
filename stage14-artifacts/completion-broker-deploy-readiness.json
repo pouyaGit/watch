@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-05T12:56:17.951463+00:00",
+  "deployment_restart_safe_now": true,
+  "blockers": [],
+  "nonterminal_login_attempts": [],
+  "active_authenticated_tasks": [],
+  "active_login_locks": [],
+  "established_broker_connections": 0,
+  "broker_service": "MainPID=2175706\nActiveState=active\nSubState=running",
+  "target_requests_sent": 0,
+  "limitation": "A bounded snapshot; recheck immediately before deployment. No Vault/backend state was read."
+}

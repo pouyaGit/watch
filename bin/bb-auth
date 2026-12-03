@@ -1,0 +1,7 @@
+#!/opt/watch/bug-hunters/.venv/bin/python
+import os, sys
+if os.geteuid() != 0:
+    sys.exit("bb-auth must run as root (sudo bb-auth ...)")
+sys.path.insert(0, "/opt/watch/bug-hunters")
+from bughunt.admin import main
+main()

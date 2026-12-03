@@ -1,0 +1,453 @@
+--- before/bughunt/broker.py
++++ after/bughunt/broker.py
+@@ -547,6 +547,14 @@
+     task_id: str | None = None
+ 
+ 
++class CheckerBaselineIn(BaseModel):
++    task_id: str = Field(min_length=1, max_length=80)
++    agent_id: str = Field(min_length=1, max_length=100)
++
++    class Config:
++        extra = "forbid"
++
++
+ class OtpIn(BaseModel):
+     target: str
+     account: str
+@@ -583,6 +591,7 @@
+                              "dell_state_writeback_v1": dell_playwright.STATE_WRITEBACK_VERSION,
+                              "dell_authenticated_resource_evidence_v1": dell_playwright.RESOURCE_EVIDENCE_VERSION,
+                              "dell_resource_ref_execution_v1": RESOURCE_REF_EXECUTION_VERSION,
++                             "checker_baseline_v1": "checker-baseline-v1",
+                              "broker_login_error_classification_v1": LOGIN_ERROR_CLASSIFICATION_VERSION},
+             "gmail_mailboxes": {"total": len(boxes),
+                                 "active": sum(1 for b in boxes if b.get("status") == "active")},
+@@ -1409,6 +1418,231 @@
+ @APP.post("/v1/hosts/verify")
+ def verify_host(payload: VerifyHostIn, _: str = Depends(agent_auth)):
+     return _verify_host_session(payload)
++
++
++@APP.post("/v1/checker-baseline")
++def checker_baseline_request(payload: CheckerBaselineIn, _: str = Depends(agent_auth)):
++    """One task-bound anonymous baseline; callers supply no HTTP request material."""
++    from . import checker_baseline, coverage, http_policy, intel
++    task = None
++
++    def deferred(gate):
++        if task:
++            tasks.defer_checker(task, payload.agent_id, gate)
++        return {"ok": False, "result": "NOT_SENT", "deferred": True,
++                "task_id": payload.task_id, **gate}
++
++    def admission():
++        try:
++            return checker_baseline.readiness(task, agent_id=payload.agent_id)
++        except Exception:
++            return {"ready": False, "reason": "checker_readiness_unavailable",
++                    "blockers": ["checker_readiness_unavailable"], "request_count": 0}
++
++    # Share the existing dispatch lock, including the final admission and
++    # reservation. A crashed reservation is intentionally never retried.
++    lock = db.acquire_lock("dispatch", 60)
++    if not lock:
++        task = db.tasks().find_one({"task_id": payload.task_id}) or {}
++        return deferred({"ready": False, "reason": "dispatcher_busy",
++                         "blockers": ["dispatcher_busy"], "request_count": 0})
++    try:
++        task = db.tasks().find_one({"task_id": payload.task_id}) or {}
++        gate = admission()
++        if not gate["ready"]:
++            return deferred(gate)
++        try:
++            _write_evidence(payload.task_id,
++                            f"TASK_ID: {payload.task_id}\nBASELINE_ADMISSION: evidence destination writable; no request sent\n")
++        except OSError:
++            return deferred({"ready": False, "reason": "evidence_destination_unavailable",
++                             "blockers": ["evidence_destination_unavailable"], "request_count": 0})
++        # Resolve only the frozen public origin, and reject private addresses.
++        try:
++            addresses = socket.getaddrinfo(checker_baseline.HOST, 443)
++            if not addresses or any(not ipaddress.ip_address(row[4][0]).is_global
++                                    for row in addresses):
++                return deferred({"ready": False, "reason": "non_public_target_address",
++                                 "blockers": ["non_public_target_address"], "request_count": 0})
++        except (OSError, ValueError):
++            return deferred({"ready": False, "reason": "target_resolution_unavailable",
++                             "blockers": ["target_resolution_unavailable"], "request_count": 0})
++        metadata = task["metadata"]["checker_baseline"]
++        try:
++            body = checker_baseline.request_body(metadata)
++        except ValueError:
++            return deferred({"ready": False, "reason": "checker_baseline_request_body_invalid",
++                             "blockers": ["checker_baseline_request_body_invalid"], "request_count": 0})
++        # DNS and source loading may take time. Recheck every live gate before
++        # committing the one durable attempt and its request budget together.
++        gate = admission()
++        if not gate["ready"]:
++            return deferred(gate)
++        attempt_id = secrets.token_hex(16)
++        reservation = {"attempt_id": attempt_id, "state": "reserved",
++                       "reserved_at": db.utcnow(), "agent_id": payload.agent_id,
++                       "version": checker_baseline.VERSION, "request_count": 1,
++                       "request_body_sha256": hashlib.sha256(body.encode()).hexdigest()}
++        counter_fields = ("budget.requests_used", "request_count", "metadata.target_requests_sent")
++        query = {"task_id": payload.task_id, "status": {"$in": ["assigned", "running"]},
++                 "agent_id": payload.agent_id, "metadata.checker_baseline": metadata,
++                 "checker_baseline_attempt": {"$exists": False},
++                 "budget.max_requests": {"$gte": 1}, "deadline": {"$gt": db.utcnow()},
++                 "$and": [{"$or": [{key: {"$exists": False}}, {key: 0}]}
++                           for key in counter_fields]}
++        reserved = db.tasks().find_one_and_update(
++            query, {"$set": {"checker_baseline_attempt": reservation},
++                    "$inc": {key: 1 for key in counter_fields}}, return_document=True)
++        if not reserved:
++            return deferred({"ready": False, "reason": "checker_baseline_reservation_refused",
++                             "blockers": ["checker_baseline_reservation_refused"], "request_count": 0})
++        # A concurrent block writer does not use the dispatch lock. If it
++        # appeared since admission, undo only this provably unsent reservation.
++        cooldown = coverage.host_blocked(task["program_name"], checker_baseline.HOST)
++        if cooldown:
++            db.tasks().update_one(
++                {"task_id": payload.task_id, "checker_baseline_attempt.attempt_id": attempt_id,
++                 "checker_baseline_attempt.state": "reserved"},
++                {"$unset": {"checker_baseline_attempt": ""},
++                 "$inc": {key: -1 for key in counter_fields}})
++            return deferred({"ready": False, "reason": "active_host_cooldown",
++                             "blockers": ["active_host_cooldown"],
++                             "retry_at": cooldown.get("until"), "request_count": 0})
++        try:
++            result = http_policy.observe(
++                checker_baseline.URL, method="POST", body=body,
++                content_type=checker_baseline.CONTENT_TYPE,
++                profile=config.get("BUGHUNT_HTTP_UA_PROFILE"), compare=False,
++                max_requests=1, capture_excerpt=True, anonymous=True,
++                allowed=lambda host: host == checker_baseline.HOST and
++                auth.host_in_program_scope(task["program_name"], host))
++        except Exception as exc:
++            # Delivery might have occurred before an unexpected failure. Keep
++            # the reservation and conservative request accounting; never retry.
++            result = {"exchanges": [], "attempts": [], "request_count": 1,
++                      "comparison_performed": False, "stop_reason": "TOOL_ERROR",
++                      "error": type(exc).__name__}
++        # Keep only bounded, redacted response material; cookies never leave
++        # the fresh transport context and no account/session API is involved.
++        for row in result.get("exchanges") or []:
++            row["headers"] = _redact_headers(row.get("headers") or {})
++            for key in ("response_body", "body_excerpt", "title"):
++                value = config.redact(str(row.get(key) or ""))
++                value = re.sub(r'(?i)("(?:[^" ]*(?:token|password|secret|session|cookie|api_key)[^" ]*)"\s*:\s*)"[^"\n]*"',
++                               r'\1"<redacted>"', value)
++                value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "<email>", value)
++                row[key] = value[:16000 if key == "response_body" else 500]
++        last = (result.get("exchanges") or [{}])[-1]
++        diagnosis = last.get("diagnosis") or {}
++        status = last.get("status")
++        conclusion = ("BLOCKED_AUTH" if diagnosis.get("kind") == "AUTH_DENIED" else
++                      diagnosis.get("kind") if diagnosis.get("stop") else
++                      "TOOL_ERROR" if last.get("error") or result.get("error") else
++                      "ENDPOINT_NOT_FOUND" if status in (404, 410) else
++                      "INCONCLUSIVE")
++        text = (f"OBSERVATION_ROLE: baseline\nTASK_ID: {payload.task_id}\n"
++                f"ACCOUNT_ROLE: anonymous\nATTEMPT_ID: {attempt_id}\n"
++                f"REQUEST_CONTENT_TYPE: {checker_baseline.CONTENT_TYPE}\n"
++                f"REQUEST_SOURCE: {json.dumps(metadata['request_provenance'], sort_keys=True)}\n" +
++                http_policy.evidence_text(result))
++        if result.get("error"):
++            text += f"ERROR: {result['error']}\n"
++        try:
++            evidence = _write_evidence(payload.task_id, text)
++        except OSError as exc:
++            # Transport already ran. This durable marker cannot be released,
++            # even though no request/response artifact could be committed.
++            db.tasks().update_one(
++                {"task_id": payload.task_id, "checker_baseline_attempt.attempt_id": attempt_id},
++                {"$set": {"checker_baseline_attempt.state": "evidence_failed",
++                          "checker_baseline_attempt.outcome": "TOOL_ERROR",
++                          "checker_baseline_attempt.error": type(exc).__name__}})
++            failed_details = {"conclusion": "TOOL_ERROR", "stop_reason": "evidence_write_failed_after_transport",
++                "observed_behavior": "Baseline delivery attempted; response evidence could not be persisted; no retry permitted",
++                "test_coverage": "One baseline attempt only; no security probe or negative coverage",
++                "confidence": 0.0, "requests": result["request_count"]}
++            tasks.complete(payload.task_id, status="failed", summary=failed_details["observed_behavior"],
++                           confidence=0.0, evidence=[], details=failed_details, agent_id=payload.agent_id)
++            return {"ok": False, "task_id": payload.task_id, "result": "TOOL_ERROR",
++                    "reason": "evidence_write_failed_after_transport", "request_count": result["request_count"],
++                    "attempt_id": attempt_id}
++        telemetry_fields = {"url", "method", "profile", "user_agent", "transport", "at", "status",
++                            "body_sha256", "elapsed_ms", "diagnosis", "error", "response_body_complete"}
++        db.db()["http_observations"].insert_one({
++            "at": db.utcnow(), "program": task["program_name"], "host": checker_baseline.HOST,
++            "evidence_path": evidence, "role": "baseline", "task_id": payload.task_id,
++            "request_attempts": result["request_count"],
++            "responses_received": sum(bool(row.get("status")) for row in result.get("exchanges") or []),
++            "comparison_performed": False, "stop_reason": result.get("stop_reason") or "",
++            "exchanges": [{**{key: value for key, value in row.items() if key in telemetry_fields},
++                           "request_body_sha256": hashlib.sha256(body.encode()).hexdigest()}
++                          for row in result.get("exchanges") or []]})
++        if status:
++            record = intel.record_http_observation(
++                task["program_name"], checker_baseline.HOST, checker_baseline.URL,
++                method="POST", status=status, final_status=status, final_url=checker_baseline.URL,
++                content_type=next((value for key, value in (last.get("headers") or {}).items()
++                                   if key.lower() == "content-type"), ""),
++                title=last.get("title") or "", evidence_path=evidence,
++                endpoint_valid=bool(200 <= status < 300 and not diagnosis.get("stop")),
++                waf_blocked=conclusion == "BLOCKED_WAF", body=body,
++                request_content_type=checker_baseline.CONTENT_TYPE,
++                response_body=last.get("response_body") or last.get("body_excerpt") or "",
++                role="baseline", task_id=payload.task_id, blocking=diagnosis)
++            processing_observed = bool(200 <= status < 300 and not diagnosis.get("stop") and
++                any(item.get("name") == "host" and item.get("location") == "body"
++                    for item in intel.observed_network_inputs(record)))
++            record["checker_processing_observed"] = processing_observed
++            if not processing_observed:
++                record.update(semantic_oracle=False, semantic_oracle_evidence=[evidence],
++                              semantic_oracle_reason="Public checker processing not observed in this baseline")
++                record["input_processing_evidence"] = []
++                record["observed_network_inputs"] = []
++            intel.upsert(record)
++            if processing_observed:
++                conclusion = "DISCOVERY_COMPLETE"
++        if conclusion in {"BLOCKED_WAF", "RATE_LIMITED", "ACCESS_DENIED_UNCLASSIFIED"}:
++            retry_after = next((str(value) for key, value in (last.get("headers") or {}).items()
++                                if key.lower() == "retry-after"), "")
++            try:
++                retry_seconds = max(0, int(retry_after))
++            except ValueError:
++                try:
++                    from email.utils import parsedate_to_datetime
++                    retry_seconds = max(0, int((parsedate_to_datetime(retry_after) -
++                                                db.utcnow()).total_seconds()))
++                except (ValueError, TypeError, OverflowError):
++                    retry_seconds = 0
++            coverage.record(task, tested=False, outcome={
++                "BLOCKED_WAF": "waf_block", "RATE_LIMITED": "rate_limited",
++                "ACCESS_DENIED_UNCLASSIFIED": "access_denied"}[conclusion],
++                retry_after_seconds=retry_seconds)
++        observed = (f"Anonymous baseline returned HTTP {status}; classification {conclusion}. "
++                    "No security probe, callback or authorization comparison was sent."
++                    if status else "Anonymous baseline transport failed; delivery is uncertain and no retry is permitted.")
++        details = {"baseline_request": f"POST {checker_baseline.URL}\n{body}",
++                   "test_request": "No security probe sent; baseline replay only",
++                   "actual_response": f"HTTP {status}" if status else "No HTTP response captured",
++                   "expected_behavior": "Observe the legitimate public checker baseline without security mutations",
++                   "observed_behavior": observed, "test_coverage": "Single anonymous baseline only; no vulnerability-class negative coverage",
++                   "conclusion": conclusion, "stop_reason": result.get("stop_reason") or conclusion,
++                   "confidence": 1.0, "requests": result["request_count"],
++                   "security_probe_requests": 0, "callback_requests": 0}
++        db.tasks().update_one(
++            {"task_id": payload.task_id, "checker_baseline_attempt.attempt_id": attempt_id},
++            {"$set": {"checker_baseline_attempt.state": "finished",
++                      "checker_baseline_attempt.finished_at": db.utcnow(),
++                      "checker_baseline_attempt.outcome": conclusion,
++                      "checker_baseline_attempt.evidence_path": evidence}})
++        outcome = tasks.complete(payload.task_id, status="completed", summary=observed,
++                                 confidence=1.0, evidence=[evidence], details=details,
++                                 agent_id=payload.agent_id)
++        return {"ok": True, "task_id": payload.task_id, "result": conclusion,
++                "status": (outcome or {}).get("status"), "http_status": status,
++                "request_count": result["request_count"], "evidence_path": evidence,
++                "attempt_id": attempt_id, "comparison_performed": False}
++    finally:
++        db.release_lock("dispatch", lock)
+ 
+ 
+ @APP.post("/v1/request")
+--- before/bughunt/http_policy.py
++++ after/bughunt/http_policy.py
+@@ -13,6 +13,12 @@
+ import requests
+ import urllib3
+ from . import config
++
++
++class _AnonymousAuth(requests.auth.AuthBase):
++    """Suppress Requests' implicit netrc credentials while retaining proxy/CA env."""
++    def __call__(self, request):
++        return request
+ 
+ def user_agent(profile: str) -> str:
+     if profile == 'curl': return config.get('BUGHUNT_CURL_USER_AGENT')
+@@ -78,7 +84,7 @@
+ def observe(url: str, *, allowed, profile: str, compare: bool=False,
+             max_requests: int=5, method: str='GET',
+             capture_excerpt: bool=False, body: str='',
+-            content_type: str='application/json') -> dict:
++            content_type: str='application/json', anonymous: bool=False) -> dict:
+     method = method.upper()
+     if method not in ('GET','HEAD','POST'): raise ValueError('observe supports GET, HEAD and POST only')
+     if method != 'POST':
+@@ -90,6 +96,9 @@
+     for selected in profiles:
+         if len(exchanges) >= maximum: break
+         with requests.Session() as session:
++            if anonymous:
++                session.auth = _AnonymousAuth()
++                session.cookies.clear()
+             session.headers['User-Agent'] = user_agent(selected)
+             current, visited = url, set()
+             while len(exchanges) < maximum:
+--- before/bughunt/tasks.py
++++ after/bughunt/tasks.py
+@@ -69,6 +69,83 @@
+     if reported in {"UNTESTED", "NOT_TESTED"} and tested_with_evidence:
+         return conclusion
+     return reported
++
++
++def checker_readiness(task: dict[str, Any], *, broker_health=None) -> dict[str, Any]:
++    """Read the public checker's prerequisites without leasing or probing it."""
++    from . import auth, checker_baseline
++    try:
++        result = checker_baseline.readiness(task)
++    except Exception:
++        # A malformed deferred packet must not interrupt unrelated dispatch.
++        result = {"ready": False, "reason": "checker_readiness_unavailable",
++                  "blockers": ["checker_readiness_unavailable"], "checks": {}}
++    try:
++        health = broker_health if broker_health is not None else auth.broker_call("/health", timeout=3)
++    except Exception:
++        health = {}
++    health = health if isinstance(health, dict) else {}
++    capabilities = health.get("capabilities")
++    capabilities = capabilities if isinstance(capabilities, dict) else {}
++    usable = (health.get("status") == "ok" and
++              capabilities.get("checker_baseline_v1") == checker_baseline.VERSION)
++    blockers = list(result.get("blockers") or [])
++    if not result.get("ready") and not blockers:
++        blockers.append(result.get("reason") or "checker_prerequisites_missing")
++    if not usable:
++        blockers.append("broker_execution_unavailable")
++    result = {**result, "ready": not blockers, "blockers": blockers,
++              "reason": blockers[0] if blockers else "ready",
++              "checks": {**(result.get("checks") or {}), "broker_execution_usable": usable},
++              "checked_at": db.utcnow(), "request_count": 0}
++    return result
++
++
++def _record_checker_readiness(task: dict[str, Any], result: dict[str, Any]) -> None:
++    """Keep deferred work queued, recording only changed admission reasons."""
++    stable = {key: result.get(key) for key in ("ready", "reason", "blockers", "checks", "retry_at")}
++    signature = hashlib.sha256(json.dumps(stable, sort_keys=True, default=str).encode()).hexdigest()
++    previous = (task.get("metadata") or {}).get("checker_readiness") or {}
++    if previous.get("signature") == signature:
++        return
++    state = {**result, "signature": signature}
++    changed = db.tasks().update_one(
++        {"task_id": task["task_id"], "status": "queued"},
++        {"$set": {"metadata.checker_readiness": state}})
++    if changed.modified_count:
++        db.event(task["task_id"], "discovery_ready" if result["ready"] else "discovery_deferred",
++                 {"reason": result["reason"], "blockers": result["blockers"],
++                  "retry_at": result.get("retry_at"), "request_count": 0}, actor="scheduler")
++
++
++def defer_checker(task: dict[str, Any], agent_id: str, gate: dict[str, Any]) -> bool:
++    """Return an assigned but provably unsent checker to prerequisite waiting."""
++    from . import checker_baseline
++    if (not checker_baseline.is_checker_task(task) or task.get("agent_id") != agent_id or
++            task.get("status") not in ACTIVE or "checker_baseline_attempt" in task):
++        return False
++    try:
++        attempts = int(task.get("attempts") or 0)
++    except (TypeError, ValueError):
++        return False
++    changes = {"status": "queued", "agent_id": None, "delivery_id": None,
++               "assigned_at": None, "started_at": None, "deadline": None,
++               "lease_until": None, "updated_at": db.utcnow(),
++               "metadata.checker_readiness": gate}
++    # claim() increments attempts when it changes assigned -> running. Return
++    # that worker claim only when no transport reservation ever existed.
++    if task["status"] == "running" and attempts > 0:
++        changes["attempts"] = attempts - 1
++    result = db.tasks().update_one(
++        {"task_id": task["task_id"], "status": task["status"], "agent_id": agent_id,
++         "attempts": task.get("attempts", 0), "checker_baseline_attempt": {"$exists": False}},
++        {"$set": changes})
++    if not result.modified_count:
++        return False
++    db.event(task["task_id"], "discovery_deferred", {
++        "reason": gate.get("reason"), "blockers": gate.get("blockers") or [],
++        "request_count": 0, "worker_claim_returned": task["status"] == "running"}, actor=agent_id)
++    return True
+ 
+ 
+ def _id() -> str:
+@@ -866,8 +943,21 @@
+     raw_candidates = list(db.tasks().find(query, {"_id": 0}).sort(
+         [("priority", -1), ("created_at", 1)]).limit(80))
+     candidates: list[dict[str, Any]] = []
++    checker_broker_health = None
+     for task in raw_candidates:
+         from . import coverage
++        from . import checker_baseline
++        if checker_baseline.is_checker_task(task):
++            if checker_broker_health is None:
++                from . import auth
++                try:
++                    checker_broker_health = auth.broker_call("/health", timeout=3)
++                except Exception:
++                    checker_broker_health = {}
++            readiness = checker_readiness(task, broker_health=checker_broker_health)
++            _record_checker_readiness(task, readiness)
++            if not readiness["ready"]:
++                continue
+         if (coverage.host_blocked(task.get('program_name') or '', task.get('asset') or '')
+                 and not _verified_target_survives_host_cooldown(task)):
+             continue
+@@ -1067,6 +1157,17 @@
+     if task.get("test_mode"):
+         lines.insert(1, "TEST MODE: fixture/integration task. Never notify the owner; "
+                         "never request a real OTP; the broker uses the fixture source.")
++    from . import checker_baseline
++    if checker_baseline.is_checker_task(task):
++        lines = [line for line in lines if not line.startswith(("UA/WAF policy:", "Finish:"))]
++        lines.append(
++            f"CHECKER BASELINE EXECUTION: use only bb checker-baseline run {task_id}. "
++            "The Broker owns the anonymous POST, single request budget, evidence and stored result. "
++            "Do not substitute bb intel observe, bb auth request, curl, a browser or another client. "
++            "Do not send any callback or security probe in this discovery task. "
++            "If the Broker returns deferred/NOT_SENT, stop and preserve prerequisite waiting; "
++            "do not mark the task failed or create another task. After a sent baseline the Broker "
++            "has already recorded the outcome; cite it without overwriting its result.")
+     return "\n".join(lines)
+ 
+ 
+--- before/bughunt/cli.py
++++ after/bughunt/cli.py
+@@ -759,6 +759,20 @@
+     _print(readiness.overall())
+ 
+ 
++def cmd_checker_baseline(args) -> None:
++    """Use the existing Broker for the one task-bound anonymous baseline."""
++    from . import checker_baseline, interactive
++    task = _task_or_die(args.task_id)
++    if not checker_baseline.is_checker_task(task):
++        sys.exit("task is not the observed public checker discovery")
++    if args.action == "readiness":
++        _print(tasks.checker_readiness(task))
++        return
++    who = interactive.actor()
++    _print(auth.broker_call("/v1/checker-baseline", "POST", {
++        "task_id": task["task_id"], "agent_id": who["agent_id"]}, timeout=45))
++
++
+ def cmd_health(args) -> None:
+     _print(tick.health_summary())
+ 
+@@ -1024,6 +1038,12 @@
+     p.set_defaults(func=cmd_resume)
+     p = sub.add_parser("status"); p.set_defaults(func=cmd_status)
+     p = sub.add_parser("readiness"); p.set_defaults(func=cmd_readiness)
++    p = sub.add_parser("checker-baseline", help="task-bound public checker discovery through Broker")
++    csub = p.add_subparsers(dest="action", required=True)
++    for name in ("readiness", "run"):
++        q = csub.add_parser(name)
++        q.add_argument("task_id")
++        q.set_defaults(func=cmd_checker_baseline)
+     p = sub.add_parser("health"); p.set_defaults(func=cmd_health)
+     p = sub.add_parser("setup"); p.set_defaults(func=cmd_setup)
+     return parser

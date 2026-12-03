@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+set -a
+. /etc/bughunt/juice-shop-fresh-20261107.env
+set +a
+if [ "$#" -ge 4 ] && [ "$1" = "tool" ] && [ "$2" = "exec" ]; then
+    if [ "$3" = "--tool" ] && [ "$4" = "zap-passive" ]; then
+        exec sudo -n /opt/watch/bug-hunters/bin/bb-js-fresh-zap "$@"
+    fi
+fi
+exec /opt/watch/bug-hunters/bin/bb "$@"

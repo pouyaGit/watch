@@ -1,0 +1,72 @@
+{
+  "task_id": "T-20261108-166c92",
+  "delivery_id": "067bc784-2abf-4eef-a8e8-77d49cad39b5",
+  "agent_id": "agent-462b7b45-09cd-4146-95a2-5cf555ce8f63",
+  "canonical_prepare_command": "/opt/watch/bug-hunters/bin/bb auth request --task-id T-20261108-166c92 --target accounts.digicert.com --account pouyabehnia --method GET --url 'https://one.digicert.com/certificate-authority/api/v1/ca?sort=status' --max-bytes 60000 --approval-sha256 5feb98533b7c85aef9037ee0b3b0ee7ba897e5334c4c91ee953c2dad0b10343b --prepare",
+  "request_digest": "5feb98533b7c85aef9037ee0b3b0ee7ba897e5334c4c91ee953c2dad0b10343b",
+  "tools": [
+    {
+      "index": 0,
+      "key": "call_01a1bbd9890674bbb98cb523cf6c76e4",
+      "status": "completed",
+      "name": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB task claim T-20261108-166c92 2>&1 | head -n 8; echo ===; $BB db endpoint --program digicert --path \"/certificate-authority/api/v1/ca\" 2>&1 | head -n 30",
+      "command": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB task claim T-20261108-166c92 2>&1 | head -n 8; echo ===; $BB db endpoint --program digicert --path \"/certificate-authority/api/v1/ca\" 2>&1 | head -n 30",
+      "exit": 0,
+      "exact_match": false
+    },
+    {
+      "index": 1,
+      "key": "call_01a1bbd9967f75e2b761056212599b92",
+      "status": "completed",
+      "name": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB auth request --task-id T-20261108-166c92 --target accounts.digicert.com --account pouyabehnia --method GET --url 'https://one.digicert.com/certificate-authority/api/v1/ca?sort=status' --describe-binding 2>&1 | head -n 30",
+      "command": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB auth request --task-id T-20261108-166c92 --target accounts.digicert.com --account pouyabehnia --method GET --url 'https://one.digicert.com/certificate-authority/api/v1/ca?sort=status' --describe-binding 2>&1 | head -n 30",
+      "exit": 0,
+      "exact_match": false
+    },
+    {
+      "index": 2,
+      "key": "call_01a1bbd9a82a76de890405a54292c41e",
+      "status": "completed",
+      "name": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB auth request --task-id T-20261108-166c92 --target accounts.digicert.com --account pouyabehnia --method GET --url 'https://one.digicert.com/certificate-authority/api/v1/ca?sort=status' --max-bytes 60000 --approval-sha256 5feb98533b7c85aef9037ee0b3b0ee7ba897e5334c4c91ee953c2dad0b10343b --prepare 2>&1 | head -n 30",
+      "command": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB auth request --task-id T-20261108-166c92 --target accounts.digicert.com --account pouyabehnia --method GET --url 'https://one.digicert.com/certificate-authority/api/v1/ca?sort=status' --max-bytes 60000 --approval-sha256 5feb98533b7c85aef9037ee0b3b0ee7ba897e5334c4c91ee953c2dad0b10343b --prepare 2>&1 | head -n 30",
+      "exit": 0,
+      "exact_match": false
+    },
+    {
+      "index": 3,
+      "key": "call_01a1bbd9b3f97729beed1c3ba27549f8",
+      "status": "completed",
+      "name": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB auth request --task-id T-20261108-166c92 --target accounts.digicert.com --account pouyabehnia --method GET --url 'https://one.digicert.com/certificate-authority/api/v1/ca?sort=status' --max-bytes 60000 --approval-sha256 5feb98533b7c85aef9037ee0b3b0ee7ba897e5334c4c91ee953c2dad0b10343b 2>&1 | head -n 60",
+      "command": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB auth request --task-id T-20261108-166c92 --target accounts.digicert.com --account pouyabehnia --method GET --url 'https://one.digicert.com/certificate-authority/api/v1/ca?sort=status' --max-bytes 60000 --approval-sha256 5feb98533b7c85aef9037ee0b3b0ee7ba897e5334c4c91ee953c2dad0b10343b 2>&1 | head -n 60",
+      "exit": 0,
+      "exact_match": false
+    },
+    {
+      "index": 4,
+      "key": "call_01a1bbd9c6f976769d1d8f4327dab521",
+      "status": "completed",
+      "name": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB task show T-20261108-166c92 2>&1 | head -n 25; echo ===; $BB auth check --target accounts.digicert.com --account pouyabehnia 2>&1 | head -n 20",
+      "command": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB task show T-20261108-166c92 2>&1 | head -n 25; echo ===; $BB auth check --target accounts.digicert.com --account pouyabehnia 2>&1 | head -n 20",
+      "exit": 0,
+      "exact_match": false
+    },
+    {
+      "index": 5,
+      "key": "call_01a1bbd9da5177c38fc011742b420fcc",
+      "status": "completed",
+      "name": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB guard usage --task-id T-20261108-166c92 2>&1 | head -n 12; echo ===\n$BB task note T-20261108-166c92 \"Broker denied execution after successful prepare: bb auth request (pouyabehnia, GET ca?sort=status) returned task_agent_or_native_request_plan_mismatch http 403. Session pouyabehnia active (ttl only). Zero target requests sent; no Guard traffic. Blocker is broker-side plan/identity binding, not credential or target.\" 2>&1 | head -n 4",
+      "command": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB guard usage --task-id T-20261108-166c92 2>&1 | head -n 12; echo ===\n$BB task note T-20261108-166c92 \"Broker denied execution after successful prepare: bb auth request (pouyabehnia, GET ca?sort=status) returned task_agent_or_native_request_plan_mismatch http 403. Session pouyabehnia active (ttl only). Zero target requests sent; no Guard traffic. Blocker is broker-side plan/identity binding, not credential or target.\" 2>&1 | head -n 4",
+      "exit": 0,
+      "exact_match": false
+    },
+    {
+      "index": 6,
+      "key": "call_01a1bbd9f2d0753083f9898a76a6f6c2",
+      "status": "completed",
+      "name": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB task result T-20261108-166c92 --status failed --summary \"عدم ارسال: بروکر پس از prepare موفق، اجرا را با خطای task_agent_or_native_request_plan_mismatch (403) رد کرد؛ نشست pouyabehnia فعال بود. صفر درخواست HTTP، صفر ترافیک Guard.\" --confidence 0.9 2>&1 | head -n 8",
+      "command": "export BB=/opt/watch/bug-hunters/bin/bb\n$BB task result T-20261108-166c92 --status failed --summary \"عدم ارسال: بروکر پس از prepare موفق، اجرا را با خطای task_agent_or_native_request_plan_mismatch (403) رد کرد؛ نشست pouyabehnia فعال بود. صفر درخواست HTTP، صفر ترافیک Guard.\" --confidence 0.9 2>&1 | head -n 8",
+      "exit": 0,
+      "exact_match": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+set -a
+. /etc/bughunt/unfamiliar-orbit-20261107.env
+set +a
+if [ "$#" -ge 4 ] && [ "$1" = "tool" ] && [ "$2" = "exec" ] && [ "$3" = "--tool" ] && [ "$4" = "zap-passive" ]; then
+    exec sudo -n /opt/watch/bug-hunters/bin/bb-orbit-lab-zap "$@"
+fi
+exec /opt/watch/bug-hunters/bin/bb "$@"

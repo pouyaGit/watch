@@ -1,0 +1,7 @@
+# runtime / env / caches excluded from this archive
+.venv/
+operations-artifacts/
+__pycache__/
+*.pyc
+*.log
+.commandcode/

@@ -1,0 +1,734 @@
+"""Minimal Playwright-based Authentication Broker.
+
+Why not OpenBot's browser?  OpenBot's browser profiles are excellent for an
+agent that drives a browser interactively, but they do not expose cookies to a
+programmatic HTTP client and they cannot inject a Gmail OTP without putting the
+code in an LLM context.  This broker is the smallest service that adds:
+
+* encrypted credential storage (never in prompts or Mongo),
+* per-target, per-account isolated browser state,
+* automated login with Gmail/TOTP OTP, and a manual fallback,
+* an authenticated HTTP proxy so specialists never see cookies or tokens,
+* session expiry detection and automatic task resumption.
+
+It listens on loopback only.  Agent token: read/fetch/session metadata.
+Admin token: account creation, OTP submission, session import/invalidate.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import ipaddress
+import json
+import os
+import re
+import secrets
+import socket
+import struct
+import threading
+import time
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from . import auth, config, db, gmail_otp, notify, tasks, vault
+
+APP = FastAPI(title="Watch Authentication Broker", docs_url=None, redoc_url=None)
+
+SESSION_TTL_HOURS = 12
+MAX_BODY = 200_000
+_locks: dict[str, threading.Lock] = {}
+_otp_inbox: dict[str, dict[str, Any]] = {}
+_otp_lock = threading.Lock()
+
+
+# --- tokens ----------------------------------------------------------------
+
+def _read_token(name: str) -> str:
+    path = Path(f"/etc/bughunt/{name}")
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def _check(token: str, expected: str) -> bool:
+    return bool(expected) and hmac.compare_digest(token, expected)
+
+
+def agent_auth(authorization: str = Header(default="")) -> str:
+    token = authorization.removeprefix("Bearer ").strip()
+    if not _check(token, _read_token("broker.token")):
+        raise HTTPException(status_code=401, detail="unauthorized")
+    return "agent"
+
+
+def admin_auth(authorization: str = Header(default="")) -> str:
+    token = authorization.removeprefix("Bearer ").strip()
+    if not (_check(token, _read_token("broker.token")) or
+            _check(token, _read_token("admin.token"))):
+        raise HTTPException(status_code=401, detail="unauthorized")
+    return "admin"
+
+
+def _is_admin(authorization: str) -> bool:
+    token = authorization.removeprefix("Bearer ").strip()
+    return _check(token, _read_token("admin.token"))
+
+
+# --- helpers ---------------------------------------------------------------
+
+def _key(target: str, account: str) -> str:
+    raw = f"{target}::{account}".lower()
+    return re.sub(r"[^a-z0-9_.-]+", "-", raw)[:80]
+
+
+def _session(target: str, account: str) -> dict[str, Any] | None:
+    return db.auth_sessions().find_one({"target": target, "account": account})
+
+
+def _account(target: str, account: str) -> dict[str, Any] | None:
+    return db.auth_accounts().find_one({"target": target, "account": account})
+
+
+def _upsert_session(target: str, account: str, *, status: str,
+                    expires_at=None, state_handle: str | None = None) -> dict[str, Any]:
+    now = db.utcnow()
+    doc = db.auth_sessions().find_one_and_update(
+        {"target": target, "account": account},
+        {"$set": {"status": status, "updated_at": now, "expires_at": expires_at,
+                  "storage_state_handle": state_handle,
+                  "session_id": _key(target, account)},
+         "$setOnInsert": {"created_at": now, "request_count": 0,
+                          "last_check_at": None}},
+        upsert=True, return_document=True,
+    )
+    return doc
+
+
+def _resolve_requests(target: str, account: str, status: str, detail: dict[str, Any]) -> None:
+    for req in db.auth_requests().find({"target": target, "account": account,
+                                        "status": {"$in": ["pending", "in_progress",
+                                                            "awaiting_otp",
+                                                            "awaiting_manual"]}}):
+        auth.update_request(req["request_id"], status, detail)
+
+
+def _redact_headers(headers: dict[str, str]) -> dict[str, str]:
+    out = {}
+    for key, value in (headers or {}).items():
+        low = key.lower()
+        if low in {"set-cookie", "cookie", "authorization", "proxy-authorization",
+                   "x-csrf-token", "x-xsrf-token"}:
+            out[key] = "<redacted>"
+        else:
+            out[key] = config.redact(str(value))[:500]
+    return out
+
+
+def _host_allowed(url: str, account: dict[str, Any]) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    if not host:
+        return False
+    allowed = [h.lower() for h in (account.get("allowed_hosts") or [])]
+    if not allowed:
+        target = (account.get("target") or "").lower()
+        if target and (host == target or host.endswith("." + target)):
+            allowed = [target]
+    if not any(host == a.lstrip("*.") or host.endswith("." + a.lstrip("*.")) for a in allowed):
+        return False
+    if account.get("allow_private_hosts"):
+        return True
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            return False
+    return True
+
+
+def _write_evidence(session_key: str, text: str) -> str:
+    config.ensure_dirs()
+    directory = config.REPORTS / "evidence" / session_key
+    directory.mkdir(parents=True, exist_ok=True)
+    name = f"{db.utcnow():%Y%m%dT%H%M%S}-{secrets.token_hex(3)}.txt"
+    path = directory / name
+    path.write_text(text, encoding="utf-8")
+    path.chmod(0o640)
+    try:
+        import grp
+        os.chown(path, 0, grp.getgrnam("openbot").gr_gid)
+    except Exception:
+        pass
+    return str(path)
+
+
+def _totp(seed: str, digits: int = 6, period: int = 30) -> str:
+    key = base64.b32decode(seed.upper().replace(" ", ""))
+    counter = int(time.time() // period)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    code = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % (10 ** digits)
+    return str(code).zfill(digits)
+
+
+def _request_context(state: dict[str, Any], headers: dict[str, str] | None = None):
+    from playwright.sync_api import sync_playwright
+
+    pw = sync_playwright().start()
+    ctx = pw.request.new_context(
+        storage_state=state,
+        extra_http_headers=headers or {},
+        ignore_https_errors=False,
+        user_agent=("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"),
+    )
+    return pw, ctx
+
+
+# --- models ----------------------------------------------------------------
+
+class AccountIn(BaseModel):
+    target: str = Field(min_length=3, max_length=200)
+    account: str = Field(min_length=1, max_length=80)
+    username: str = Field(min_length=1, max_length=300)
+    password: str = Field(min_length=1, max_length=500)
+    login_url: str
+    username_selector: str = 'input[type="email"], input[name="username"], #username'
+    password_selector: str = 'input[type="password"], #password'
+    submit_selector: str = 'button[type="submit"], input[type="submit"]'
+    otp_selector: str = 'input[name*="otp" i], input[name*="code" i], input[autocomplete="one-time-code"]'
+    otp_submit_selector: str = 'button[type="submit"], input[type="submit"]'
+    success_url_contains: str = ""
+    success_selector: str = ""
+    logged_out_url_contains: str = "/login"
+    check_url: str = ""
+    otp_mode: str = "gmail"
+    totp_seed: str = ""
+    gmail_allowlist: list[str] = Field(default_factory=list)
+    gmail_subject_hints: list[str] = Field(default_factory=lambda: ["code", "verification", "OTP"])
+    allowed_hosts: list[str] = Field(default_factory=list)
+    allow_private_hosts: bool = False
+    ttl_hours: int = SESSION_TTL_HOURS
+
+
+class LoginIn(BaseModel):
+    target: str
+    account: str
+    request_id: str | None = None
+
+
+class RequestIn(BaseModel):
+    target: str
+    account: str
+    method: str = "GET"
+    url: str
+    headers: dict[str, str] = Field(default_factory=dict)
+    body: str | None = None
+    follow_redirects: bool = True
+    max_bytes: int = 60_000
+
+
+class OtpIn(BaseModel):
+    target: str
+    account: str
+    attempt_id: str
+    code: str = Field(min_length=4, max_length=10)
+
+
+class BrowserIn(BaseModel):
+    target: str
+    account: str
+    url: str
+    wait_ms: int = 1500
+    script: str | None = None
+    max_html: int = 120_000
+
+
+class ImportIn(BaseModel):
+    target: str
+    account: str
+    storage_state: dict[str, Any]
+    ttl_hours: int = SESSION_TTL_HOURS
+
+
+# --- endpoints -------------------------------------------------------------
+
+@APP.get("/health")
+def health():
+    return {"status": "ok", "time": db.iso(), "gmail": gmail_otp.configured(),
+            "sessions": db.auth_sessions().estimated_document_count()}
+
+
+@APP.get("/v1/accounts")
+def list_accounts(_: str = Depends(agent_auth)):
+    rows = db.auth_accounts().find({}, {"_id": 0, "username": 0})
+    return {"accounts": [{**row, "has_password": True} for row in rows]}
+
+
+@APP.post("/v1/accounts")
+def save_account(payload: AccountIn, authorization: str = Header(default="")):
+    if not _is_admin(authorization):
+        raise HTTPException(status_code=403, detail="admin token required")
+    target = payload.target.strip().lower()
+    account = payload.account.strip()
+    account_id = _key(target, account)
+    now = db.utcnow()
+    vault.put(f"account-{account_id}", {
+        "password": payload.password,
+        "totp_seed": payload.totp_seed,
+    })
+    doc = payload.model_dump(exclude={"password", "totp_seed"})
+    doc.update({
+        "account_id": account_id,
+        "target": target,
+        "account": account,
+        "gmail_allowlist": [a.lower() for a in payload.gmail_allowlist],
+        "has_totp": bool(payload.totp_seed),
+        "secret_handle": f"account-{account_id}",
+        "created_at": now,
+        "updated_at": now,
+    })
+    db.auth_accounts().update_one({"target": target, "account": account},
+                                  {"$set": doc}, upsert=True)
+    return {"ok": True, "account_id": account_id,
+            "target": target, "account": account}
+
+
+@APP.delete("/v1/accounts/{target}/{account}")
+def delete_account(target: str, account: str, authorization: str = Header(default="")):
+    if not _is_admin(authorization):
+        raise HTTPException(status_code=403, detail="admin token required")
+    doc = _account(target, account)
+    if not doc:
+        raise HTTPException(status_code=404, detail="not found")
+    vault.delete(doc["secret_handle"])
+    vault.delete(f"state-{_key(target, account)}")
+    db.auth_accounts().delete_one({"target": target, "account": account})
+    db.auth_sessions().delete_one({"target": target, "account": account})
+    return {"ok": True}
+
+
+@APP.get("/v1/sessions")
+def list_sessions(_: str = Depends(agent_auth)):
+    return {"sessions": auth.sessions()}
+
+
+@APP.get("/v1/sessions/{target}/{account}")
+def session_detail(target: str, account: str, _: str = Depends(agent_auth)):
+    doc = _session(target, account)
+    if not doc:
+        raise HTTPException(status_code=404, detail="not found")
+    doc.pop("_id", None)
+    doc.pop("storage_state_handle", None)
+    return doc
+
+
+@APP.post("/v1/login/start")
+def login_start(payload: LoginIn, _: str = Depends(admin_auth)):
+    return _perform_login(payload.target, payload.account, payload.request_id)
+
+
+@APP.post("/v1/login/interactive")
+def login_interactive(payload: LoginIn, _: str = Depends(admin_auth)):
+    req = auth.create_request(task_id=payload.request_id, target=payload.target,
+                              account=payload.account,
+                              reason="interactive login required", requested_by="broker")
+    auth.update_request(req["request_id"], "awaiting_manual",
+                        {"note": "owner action required"})
+    notify.queue(kind="interactive_login", title="Interactive login required",
+                 body=f"Open a session for {payload.target} ({payload.account}) with "
+                      "`sudo bb-auth login --interactive` and import the cookies.",
+                 ref={"request_id": req["request_id"]})
+    return {"ok": False, "status": "awaiting_manual", "request_id": req["request_id"],
+            "reason": "no automated login path for this account"}
+
+
+@APP.get("/v1/login/attempts")
+def login_attempts(authorization: str = Header(default="")):
+    if not _is_admin(authorization):
+        raise HTTPException(status_code=403, detail="admin token required")
+    with _otp_lock:
+        return {"attempts": [{"attempt_id": key, "target": val["target"],
+                              "account": val["account"], "waiting_for_code": not val.get("code")}
+                             for key, val in _otp_inbox.items()]}
+
+
+@APP.post("/v1/otp/submit")
+def submit_otp(payload: OtpIn, authorization: str = Header(default="")):
+    if not _is_admin(authorization):
+        raise HTTPException(status_code=403, detail="admin token required")
+    with _otp_lock:
+        entry = _otp_inbox.get(payload.attempt_id)
+        if not entry:
+            raise HTTPException(status_code=409, detail="no login attempt is waiting for a code")
+        if entry["target"] != payload.target or entry["account"] != payload.account:
+            raise HTTPException(status_code=409, detail="attempt does not match")
+        entry["code"] = payload.code.strip()
+        entry["submitted_at"] = time.time()
+    return {"ok": True, "attempt_id": payload.attempt_id}
+
+
+@APP.post("/v1/sessions/import")
+def import_session(payload: ImportIn, authorization: str = Header(default="")):
+    if not _is_admin(authorization):
+        raise HTTPException(status_code=403, detail="admin token required")
+    account = _account(payload.target, payload.account)
+    if not account:
+        raise HTTPException(status_code=404, detail="account not configured")
+    key = _key(payload.target, payload.account)
+    vault.put_state(key, payload.storage_state)
+    expires = db.utcnow() + timedelta(hours=payload.ttl_hours)
+    _upsert_session(payload.target, payload.account, status="active",
+                    expires_at=expires, state_handle=key)
+    _resolve_requests(payload.target, payload.account, "completed",
+                      {"source": "manual_import"})
+    resumed = tasks.resume_after_auth(payload.target, payload.account)
+    return {"ok": True, "session_id": key, "expires_at": db.iso(expires),
+            "tasks_resumed": resumed}
+
+
+@APP.post("/v1/sessions/{target}/{account}/invalidate")
+def invalidate(target: str, account: str, authorization: str = Header(default="")):
+    if not _is_admin(authorization):
+        raise HTTPException(status_code=403, detail="admin token required")
+    doc = _session(target, account)
+    if not doc:
+        raise HTTPException(status_code=404, detail="not found")
+    auth.mark_expired(doc["session_id"])
+    return {"ok": True}
+
+
+@APP.post("/v1/sessions/{target}/{account}/check")
+def check(target: str, account: str, _: str = Depends(agent_auth)):
+    return _check_session(target, account)
+
+
+@APP.post("/v1/request")
+def authenticated_request(payload: RequestIn, _: str = Depends(agent_auth)):
+    account = _account(payload.target, payload.account)
+    if not account:
+        raise HTTPException(status_code=404, detail="account not configured")
+    session = _session(payload.target, payload.account)
+    if not session or session.get("status") != "active":
+        raise HTTPException(status_code=409, detail="session is not active; request authentication")
+    if not _host_allowed(payload.url, account):
+        raise HTTPException(status_code=403, detail="host is outside the account scope")
+    key = _key(payload.target, payload.account)
+    state = vault.get_state(key)
+    if not state:
+        raise HTTPException(status_code=409, detail="encrypted session state is missing")
+    method = payload.method.upper()
+    if method not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
+        raise HTTPException(status_code=400, detail="method not allowed")
+    pw, ctx = _request_context(state, payload.headers)
+    started = time.time()
+    try:
+        response = ctx.fetch(
+            payload.url,
+            method=method,
+            data=payload.body,
+            fail_on_status_code=False,
+            max_redirects=5 if payload.follow_redirects else 0,
+            timeout=45000,
+        )
+        raw = response.body()
+        text = raw[: max(1000, min(payload.max_bytes, MAX_BODY))].decode("utf-8", "replace")
+        headers = _redact_headers(dict(response.headers))
+        final_url = response.url
+        status = response.status
+        new_state = ctx.storage_state()
+        vault.put_state(key, new_state)
+    except Exception as exc:
+        return JSONResponse(status_code=502, content={"error": f"request failed: {type(exc).__name__}"})
+    finally:
+        try:
+            ctx.dispose()
+            pw.stop()
+        except Exception:
+            pass
+
+    evidence = _write_evidence(
+        key,
+        f"{method} {payload.url}\nstatus: {status}\nfinal: {final_url}\n"
+        f"headers: {json.dumps(headers, ensure_ascii=False)}\n"
+        f"duration_ms: {int((time.time()-started)*1000)}\n\n{config.redact(text)}",
+    )
+    logged_out = bool(account.get("logged_out_url_contains")) and \
+        account["logged_out_url_contains"] in (final_url or "")
+    if logged_out:
+        auth.mark_expired(key)
+    db.auth_sessions().update_one({"target": payload.target, "account": payload.account},
+                                  {"$set": {"last_used_at": db.utcnow()},
+                                   "$inc": {"request_count": 1}})
+    return {
+        "status": status,
+        "final_url": final_url,
+        "headers": headers,
+        "body": config.redact(text),
+        "truncated": len(raw) > len(text),
+        "evidence_path": evidence,
+        "session_valid": not logged_out,
+    }
+
+
+@APP.post("/v1/browser")
+def browser_render(payload: BrowserIn, _: str = Depends(agent_auth)):
+    """Render a page with the stored session for DOM/XSS validation."""
+    from playwright.sync_api import sync_playwright
+
+    account = _account(payload.target, payload.account)
+    if not account:
+        raise HTTPException(status_code=404, detail="account not configured")
+    session = _session(payload.target, payload.account)
+    if not session or session.get("status") != "active":
+        raise HTTPException(status_code=409, detail="session is not active")
+    if not _host_allowed(payload.url, account):
+        raise HTTPException(status_code=403, detail="host is outside the account scope")
+    key = _key(payload.target, payload.account)
+    state = vault.get_state(key)
+    if not state:
+        raise HTTPException(status_code=409, detail="session state is missing")
+    console: list[str] = []
+    dialogs: list[str] = []
+    errors: list[str] = []
+    pw = sync_playwright().start()
+    browser = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+    try:
+        context = browser.new_context(storage_state=state,
+                                      viewport={"width": 1280, "height": 900})
+        page = context.new_page()
+        page.on("console", lambda msg: console.append(f"{msg.type}: {msg.text}"[:500]))
+        page.on("pageerror", lambda exc: errors.append(str(exc)[:500]))
+        page.on("dialog", lambda dialog: (dialogs.append(dialog.message[:500]), dialog.dismiss()))
+        page.goto(payload.url, wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_timeout(max(0, min(payload.wait_ms, 15000)))
+        script_result = None
+        if payload.script:
+            try:
+                script_result = page.evaluate(payload.script)
+            except Exception as exc:
+                script_result = f"script error: {type(exc).__name__}: {exc}"
+        html = page.content()[: max(1000, min(payload.max_html, MAX_BODY))]
+        title = page.title()
+        final_url = page.url
+        config.ensure_dirs()
+        shot = config.REPORTS / "evidence" / key / f"render-{db.utcnow():%Y%m%dT%H%M%S}.png"
+        shot.parent.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(shot), full_page=False)
+        shot.chmod(0o640)
+        try:
+            import grp
+            os.chown(shot, 0, grp.getgrnam("openbot").gr_gid)
+        except Exception:
+            pass
+        vault.put_state(key, context.storage_state())
+    finally:
+        try:
+            context.close()
+            browser.close()
+            pw.stop()
+        except Exception:
+            pass
+    evidence = _write_evidence(key, f"RENDER {payload.url}\nfinal: {final_url}\n"
+                                    f"title: {title}\nconsole: {json.dumps(console[:40])}\n"
+                                    f"dialogs: {json.dumps(dialogs)}\n\n{config.redact(html)}")
+    return {"final_url": final_url, "title": title, "html": config.redact(html),
+            "console": console[:40], "errors": errors[:20], "dialogs": dialogs,
+            "script_result": script_result, "screenshot": str(shot),
+            "evidence_path": evidence}
+
+
+def _check_session(target: str, account: str) -> dict[str, Any]:
+    doc = _session(target, account)
+    if not doc:
+        return {"active": False, "reason": "no session"}
+    acc = _account(target, account) or {}
+    check_url = acc.get("check_url")
+    if not check_url:
+        active = doc.get("status") == "active" and (
+            not doc.get("expires_at") or doc["expires_at"] > db.utcnow())
+        return {"active": active, "reason": "ttl only"}
+    try:
+        result = authenticated_request(RequestIn(target=target, account=account,
+                                                 url=check_url, max_bytes=20000), "internal")
+    except HTTPException as exc:
+        return {"active": False, "reason": exc.detail}
+    body = (result.get("body") or "").lower()
+    login_marker = (acc.get("logged_out_url_contains") or "/login").lower()
+    expired = (login_marker and login_marker in (result.get("final_url") or "").lower()) or \
+        any(word in body for word in ("sign in", "log in", "login required"))
+    db.auth_sessions().update_one({"target": target, "account": account},
+                                  {"$set": {"last_check_at": db.utcnow()}})
+    if expired:
+        auth.mark_expired(doc["session_id"])
+        return {"active": False, "reason": "login page detected"}
+    return {"active": True, "status": result.get("status")}
+
+
+# --- login automation ------------------------------------------------------
+
+def _perform_login(target: str, account: str, request_id: str | None = None) -> dict[str, Any]:
+    from playwright.sync_api import sync_playwright
+
+    acc = _account(target, account)
+    if not acc:
+        return {"ok": False, "status": "failed", "reason": "account is not configured"}
+    secret = vault.get(acc["secret_handle"])
+    if not secret:
+        notify.queue(kind="auth_required", title="Credential missing",
+                     body=f"No stored credential for {target} ({account}).",
+                     ref={"target": target, "account": account})
+        return {"ok": False, "status": "failed", "reason": "credential missing"}
+    attempt_id = f"otp-{secrets.token_hex(8)}"
+    with _otp_lock:
+        _otp_inbox[attempt_id] = {"target": target, "account": account,
+                                  "code": None, "created_at": time.time()}
+    started = db.utcnow()
+    key = _key(target, account)
+    lock = _locks.setdefault(key, threading.Lock())
+    if not lock.acquire(timeout=5):
+        return {"ok": False, "status": "busy", "reason": "another login is running"}
+    pw = browser = context = None
+    try:
+        pw = sync_playwright().start()
+        browser = pw.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+        context = browser.new_context(
+            user_agent=("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                        "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"))
+        page = context.new_page()
+        page.goto(acc["login_url"], wait_until="domcontentloaded", timeout=60000)
+        page.locator(acc["username_selector"]).first.fill(acc["username"], timeout=20000)
+        page.locator(acc["password_selector"]).first.fill(secret["password"], timeout=20000)
+        page.locator(acc["submit_selector"]).first.click(timeout=20000)
+
+        otp_needed = False
+        for _ in range(20):
+            page.wait_for_timeout(500)
+            if _logged_in(page, acc):
+                break
+            try:
+                if page.locator(acc["otp_selector"]).first.is_visible(timeout=300):
+                    otp_needed = True
+                    break
+            except Exception:
+                continue
+        if otp_needed:
+            code = None
+            mode = acc.get("otp_mode", "gmail")
+            if mode == "totp" and secret.get("totp_seed"):
+                code = _totp(secret["totp_seed"])
+            elif mode == "manual":
+                deadline = time.time() + int(os.environ.get("BUGHUNT_OTP_WAIT_SECONDS", "90"))
+                while time.time() < deadline and not code:
+                    with _otp_lock:
+                        code = _otp_inbox.get(attempt_id, {}).get("code")
+                    if not code:
+                        page.wait_for_timeout(2000)
+            elif mode == "gmail":
+                deadline = time.time() + 120
+                while time.time() < deadline and not code:
+                    found = gmail_otp.fetch_code(
+                        since=started, attempt_id=attempt_id,
+                        allow=acc.get("gmail_allowlist") or None,
+                        subject_hints=acc.get("gmail_subject_hints") or None)
+                    if found.get("ok"):
+                        code = found["code"]
+                        break
+                    with _otp_lock:
+                        supplied = _otp_inbox.get(attempt_id, {}).get("code")
+                    if supplied:
+                        code = supplied
+                        break
+                    page.wait_for_timeout(5000)
+            if not code:
+                with _otp_lock:
+                    code = _otp_inbox.get(attempt_id, {}).get("code")
+            if not code:
+                _after_login_failure(target, account, request_id, attempt_id,
+                                     "OTP could not be retrieved automatically", page)
+                return {"ok": False, "status": "awaiting_otp", "attempt_id": attempt_id,
+                        "reason": "OTP required; submit it with /v1/otp/submit"}
+            page.locator(acc["otp_selector"]).first.fill(code, timeout=20000)
+            try:
+                page.locator(acc["otp_submit_selector"]).first.click(timeout=5000)
+            except Exception:
+                page.keyboard.press("Enter")
+            for _ in range(20):
+                page.wait_for_timeout(500)
+                if _logged_in(page, acc):
+                    break
+
+        if not _logged_in(page, acc):
+            _after_login_failure(target, account, request_id, attempt_id,
+                                 "login did not reach the success condition", page)
+            return {"ok": False, "status": "awaiting_manual", "attempt_id": attempt_id,
+                    "reason": "login did not reach the success condition"}
+
+        state = context.storage_state()
+        vault.put_state(key, state)
+        expires = db.utcnow() + timedelta(hours=int(acc.get("ttl_hours") or SESSION_TTL_HOURS))
+        _upsert_session(target, account, status="active", expires_at=expires,
+                        state_handle=key)
+        _resolve_requests(target, account, "completed", {"source": "automated_login"})
+        resumed = tasks.resume_after_auth(target, account)
+        return {"ok": True, "status": "active", "session_id": key,
+                "expires_at": db.iso(expires), "tasks_resumed": resumed}
+    except Exception as exc:
+        _after_login_failure(target, account, request_id, attempt_id,
+                             f"login error: {type(exc).__name__}", None)
+        return {"ok": False, "status": "failed", "attempt_id": attempt_id,
+                "reason": f"login error: {type(exc).__name__}"}
+    finally:
+        try:
+            if context is not None:
+                context.close()
+            if browser is not None:
+                browser.close()
+            if pw is not None:
+                pw.stop()
+        except Exception:
+            pass
+        lock.release()
+        with _otp_lock:
+            _otp_inbox.pop(attempt_id, None)
+
+
+def _logged_in(page, acc: dict[str, Any]) -> bool:
+    if acc.get("success_url_contains") and acc["success_url_contains"] in page.url:
+        return True
+    if acc.get("success_selector"):
+        try:
+            return page.locator(acc["success_selector"]).first.is_visible(timeout=500)
+        except Exception:
+            return False
+    return False
+
+
+def _after_login_failure(target: str, account: str, request_id: str | None,
+                         attempt_id: str, reason: str, page) -> None:
+    detail = {"reason": reason, "attempt_id": attempt_id}
+    if request_id:
+        status = "awaiting_otp" if "OTP" in reason else "awaiting_manual"
+        auth.update_request(request_id, status, detail)
+    notify.queue(kind="otp_failed" if "OTP" in reason else "interactive_login",
+                 title="Login needs attention" if "OTP" in reason else "Interactive login required",
+                 body=f"{target} ({account}): {reason}",
+                 ref={"target": target, "account": account})
+    if page is not None:
+        try:
+            config.ensure_dirs()
+            path = config.STATE / "evidence" / f"login-{_key(target, account)}.png"
+            page.screenshot(path=str(path), full_page=False)
+            path.chmod(0o600)
+        except Exception:
+            pass
