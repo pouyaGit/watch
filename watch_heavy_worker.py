@@ -90,6 +90,7 @@ LANE_CMDS = {
     "nuclei": [VENV_PY, "nuclei/watch_nuclei_run.py", "--max-minutes"],
     "secret": [VENV_PY, "secret/watch_secret_run.py", "--max-minutes"],
     "ffuf": [VENV_PY, "content/watch_ffuf_run.py", "--max-minutes"],
+    "xss": [VENV_PY, "scripts/xss_reflect_run.py", "--max-minutes"],
 }
 
 # lane name -> (regex on a log line, extractor returning the target)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Resource limits for Watch reflected-XSS lane
+
+[Slice]
+# CPUQuota is a ceiling, not a reservation. The lane is I/O bound (HTTP), so a
+# modest CPU cap is plenty; memory is bounded so it can't starve the pipeline.
+CPUQuota=100%
+MemoryHigh=192M
+MemoryMax=384M
+IOWeight=20

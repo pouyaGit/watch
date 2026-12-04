@@ -1,0 +1,27 @@
+[Unit]
+Description=Watch reflected-XSS lane (fuzz in-scope params, confirm unencoded HTML reflection)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/watch
+# Own cgroup so the XSS lane's CPU/memory cap is separate from watch-heavy.slice.
+Slice=watch-xss.slice
+Environment="PATH=/opt/watch/venv/bin:/usr/local/go/bin:/root/go/bin:/usr/local/bin:/usr/bin:/bin"
+Environment=PYTHONUNBUFFERED=1
+# Low and polite: small inter-request delay, bounded endpoints per run.
+Environment=XSS_RATE=0.15
+Environment=XSS_MAX_URLS=400
+# One bounded 20-minute pass, then exit; systemd restarts it after RestartSec,
+# so active XSS probing runs ~20 min/hour rather than continuously.
+ExecStart=/opt/watch/venv/bin/python3 /opt/watch/scripts/xss_reflect_run.py --max-minutes 20
+Restart=always
+RestartSec=3600
+OOMScoreAdjust=500
+KillMode=control-group
+TimeoutStopSec=120s
+
+[Install]
+WantedBy=multi-user.target
