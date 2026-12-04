@@ -1,0 +1,56 @@
+id: sql-dump-exposure-custom
+info:
+  name: Exposed SQL Database Dump (Custom)
+  author: watch-recon
+  severity: high
+  description: >
+    A publicly readable .sql dump exposes the full database schema and often live
+    data and password hashes. Matched on real dump structure (a DDL/DML keyword
+    plus a dump banner) with HTML explicitly excluded, so a 200 soft-404 or a page
+    that merely links to a .sql file cannot trigger it.
+  reference:
+    - https://owasp.org/www-project-web-security-testing-guide/
+  tags: exposure,backup,sqldump,config
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/backup.sql"
+      - "{{BaseURL}}/database.sql"
+      - "{{BaseURL}}/db.sql"
+      - "{{BaseURL}}/dump.sql"
+      - "{{BaseURL}}/mysql.sql"
+      - "{{BaseURL}}/data.sql"
+      - "{{BaseURL}}/{{Host}}.sql"
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      # A genuine dump banner (mysqldump / pg_dump header).
+      - type: word
+        part: body
+        words:
+          - "MySQL dump"
+          - "MariaDB dump"
+          - "PostgreSQL database dump"
+          - "Dumping data for table"
+          - "-- Server version"
+        condition: or
+      # ...plus actual SQL statements.
+      - type: word
+        part: body
+        words:
+          - "CREATE TABLE"
+          - "INSERT INTO"
+          - "DROP TABLE IF EXISTS"
+        condition: or
+      # Never an HTML page.
+      - type: word
+        part: body
+        words:
+          - "<html"
+          - "<!doctype"
+        condition: or
+        negative: true

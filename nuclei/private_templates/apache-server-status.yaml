@@ -1,0 +1,43 @@
+id: apache-server-status-custom
+info:
+  name: Exposed Apache mod_status (Custom)
+  author: watch-recon
+  severity: medium
+  description: >
+    A publicly reachable /server-status (Apache mod_status) exposes live request
+    data: client IPs, requested URLs (often including tokens/session ids), vhosts
+    and internal backend addresses. Requires the mod_status table title plus a
+    runtime data row so a generic 200 page cannot match.
+  reference:
+    - https://httpd.apache.org/docs/current/mod/mod_status.html
+  tags: exposure,config,apache,status
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/server-status"
+      - "{{BaseURL}}/server-status/"
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: word
+        part: body
+        words:
+          - "Apache Server Status for"
+      # A real runtime table, not just the phrase in documentation/prose.
+      - type: word
+        part: body
+        words:
+          - "Server Version"
+          - "Total accesses"
+          - "Scoreboard"
+        condition: or
+    extractors:
+      - type: regex
+        part: body
+        group: 1
+        regex:
+          - "Apache Server Status for ([^<\\s]+)"

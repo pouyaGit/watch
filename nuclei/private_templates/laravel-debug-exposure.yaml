@@ -1,0 +1,51 @@
+id: laravel-debug-exposure-custom
+info:
+  name: Laravel Debug Mode / Ignition Error Page (Custom)
+  author: watch-recon
+  severity: high
+  description: >
+    Laravel with APP_DEBUG=true renders the Ignition/Whoops error page, which leaks
+    the full stack trace, absolute paths, environment variables and often DB
+    credentials. Triggered by forcing a framework error and matching Ignition-
+    specific markers (not a generic 500), so a normal error page cannot match.
+  reference:
+    - https://blog.laravel.com/security-release-laravel-61021-7010
+  tags: exposure,debug,laravel,misconfig
+
+http:
+  - method: GET
+    path:
+      # A non-existent route / bad method tends to surface the debug handler.
+      - "{{BaseURL}}/{{randstr}}"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 500
+          - 200
+      # Ignition / Whoops fingerprints that only the debug error page emits.
+      - type: word
+        part: body
+        words:
+          - "ignition"
+          - "Whoops"
+          - "Illuminate\\"
+          - "APP_ENV"
+          - "vendor/laravel/framework"
+        condition: or
+      # Require a genuine debug artifact (stack trace / env table), not a styled 404.
+      - type: word
+        part: body
+        words:
+          - "Stack trace"
+          - "Environment &amp; details"
+          - "class=\"exception"
+          - "Symfony\\Component"
+          - "/vendor/laravel/"
+        condition: or
+    extractors:
+      - type: regex
+        part: body
+        group: 1
+        regex:
+          - "(?:Laravel|APP_VERSION)[^0-9]{0,20}([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"

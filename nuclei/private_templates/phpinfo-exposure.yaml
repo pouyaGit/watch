@@ -1,0 +1,42 @@
+id: phpinfo-exposure-custom
+info:
+  name: Exposed phpinfo() Page (Custom)
+  author: watch-recon
+  severity: medium
+  description: >
+    A reachable phpinfo() page leaks the full PHP configuration: loaded modules,
+    absolute paths, environment variables, internal IPs and sometimes secrets in
+    $_ENV / $_SERVER. Matched on three phpinfo-unique markers at once so a page
+    that merely mentions "PHP Version" in prose cannot trigger it.
+  reference:
+    - https://www.php.net/manual/en/function.phpinfo.php
+  tags: exposure,config,phpinfo,php
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/phpinfo.php"
+      - "{{BaseURL}}/info.php"
+      - "{{BaseURL}}/php_info.php"
+      - "{{BaseURL}}/test.php"
+      - "{{BaseURL}}/i.php"
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      # All three markers are emitted together only by the real phpinfo() table.
+      - type: word
+        part: body
+        words:
+          - "<title>phpinfo()</title>"
+          - "PHP Version"
+          - "Configuration File (php.ini) Path"
+        condition: and
+    extractors:
+      - type: regex
+        part: body
+        group: 1
+        regex:
+          - "<title>phpinfo\\(\\)</title>.*?PHP Version ([0-9.]+)"

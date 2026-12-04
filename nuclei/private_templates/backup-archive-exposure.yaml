@@ -1,0 +1,45 @@
+id: backup-archive-exposure-custom
+info:
+  name: Exposed Backup Archive (Custom)
+  author: watch-recon
+  severity: high
+  description: >
+    A downloadable site/database backup archive at a predictable path leaks source
+    code, configuration and credentials. False positives are eliminated by matching
+    the real ZIP/GZIP magic bytes in the body (a soft-404 HTML page cannot contain
+    them), not just a 200 status.
+  reference:
+    - https://owasp.org/www-project-web-security-testing-guide/
+  tags: exposure,backup,config
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/backup.zip"
+      - "{{BaseURL}}/backup.tar.gz"
+      - "{{BaseURL}}/backup.tgz"
+      - "{{BaseURL}}/www.zip"
+      - "{{BaseURL}}/web.zip"
+      - "{{BaseURL}}/site.zip"
+      - "{{BaseURL}}/html.zip"
+      - "{{BaseURL}}/public_html.zip"
+      - "{{BaseURL}}/{{Host}}.zip"
+      - "{{BaseURL}}/{{Host}}.tar.gz"
+    stop-at-first-match: true
+    max-size: 2048
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      # Real archive magic bytes: ZIP (PK\x03\x04) or GZIP (\x1f\x8b\x08).
+      - type: binary
+        part: body
+        binary:
+          - "504b0304"
+          - "1f8b08"
+        condition: or
+    extractors:
+      - type: kval
+        kval:
+          - content_length
