@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% set title = "Fresh Surface" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--orange);">Fresh Surface — be first</h1>
+<div class="muted" style="margin-bottom:12px;">
+  New attack surface as it appears — scope expansions, new login/admin panels, freshly-live
+  hosts and the recent change feed. Same signals the Telegram alerts fire on. The golden
+  window to be first is right here.
+</div>
+
+<form method="get" action="/ui/surface" style="margin-bottom:14px;">
+  <select name="program" class="btn" onchange="this.form.submit()">
+    <option value="">all targets</option>
+    {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+</form>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ kpis.fresh_hosts }}</div><div class="l">Fresh hosts (24h)</div></div>
+  <div class="kpi"><div class="v">{{ kpis.panels }}</div><div class="l">New panels (24h)</div></div>
+  <div class="kpi"><div class="v">{{ kpis.scope_changes }}</div><div class="l">Scope changes (7d)</div></div>
+  <div class="kpi"><div class="v">{{ kpis.fresh_findings }}</div><div class="l">Fresh findings (24h)</div></div>
+</div>
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">🆕 Scope expansions (7d)</h2>
+{% if scopes %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Program</th><th style="text-align:left;">Added domain</th><th>When</th></tr></thead>
+  <tbody>{% for s in scopes %}<tr>
+    <td>{{ s.program }}</td><td><code>{{ s.domain }}</code></td><td class="muted" style="text-align:right;">{{ s.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No scope changes in the last 7 days.</div>{% endif %}
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">👀 New panels (24h)</h2>
+{% if panels %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th>Type</th><th style="text-align:left;">Host</th><th>Status</th><th style="text-align:left;">Title</th><th>When</th></tr></thead>
+  <tbody>{% for p in panels %}<tr>
+    <td style="text-align:center;"><span class="tag">{{ p.reason }}</span></td>
+    <td><a href="{{ p.url }}" target="_blank" rel="noreferrer">{{ p.host }}</a></td>
+    <td style="text-align:center;">{{ p.status }}</td>
+    <td class="muted">{{ p.title }}</td>
+    <td class="muted" style="text-align:right;">{{ p.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No new login/admin panels in the last 24h.</div>{% endif %}
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">🚨 Fresh findings (24h)</h2>
+{% if findings %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th>Sev</th><th style="text-align:left;">Finding</th><th style="text-align:left;">Target</th><th>Src</th><th>When</th></tr></thead>
+  <tbody>{% for f in findings %}<tr>
+    <td style="text-align:center;"><span class="tag {{ 'err' if f.severity in ['high','critical'] else '' }}">{{ f.severity }}</span></td>
+    <td>{{ f.name }}</td><td class="muted">{{ f.target }}</td>
+    <td class="muted" style="text-align:center;">{{ f.source }}</td>
+    <td class="muted" style="text-align:right;">{{ f.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No fresh findings in the last 24h.</div>{% endif %}
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">🌐 Fresh live hosts (24h)</h2>
+{% if fresh %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Host</th><th>Status</th><th style="text-align:left;">Title</th><th style="text-align:left;">Tech</th><th>Triaged</th><th>When</th></tr></thead>
+  <tbody>{% for h in fresh %}<tr>
+    <td>{{ h.host }}</td><td style="text-align:center;">{{ h.status }}</td>
+    <td class="muted">{{ h.title }}</td><td class="muted" style="font-size:12px;">{{ h.tech }}</td>
+    <td style="text-align:center;">{{ '✅' if h.triaged else '⏳' }}</td>
+    <td class="muted" style="text-align:right;">{{ h.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No new live hosts in the last 24h.</div>{% endif %}
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">📜 Surface change feed (48h)</h2>
+{% if feed %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Event</th><th style="text-align:left;">Program</th><th style="text-align:left;">Where</th><th style="text-align:left;">Value</th><th>When</th></tr></thead>
+  <tbody>{% for e in feed %}<tr>
+    <td>{{ e.label }}</td><td class="muted">{{ e.program }}</td>
+    <td class="muted">{{ e.subdomain }}</td><td class="muted"><code>{{ e.value }}</code></td>
+    <td class="muted" style="text-align:right;">{{ e.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No surface changes in the last 48h.</div>{% endif %}
+{% endblock %}
