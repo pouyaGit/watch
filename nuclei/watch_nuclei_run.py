@@ -127,15 +127,40 @@ def _nuclei_argv(targets_file, out_file, selector, *, severity):
         "-c", str(env_int("NUCLEI_CONCURRENCY", 10)),
         "-timeout", "8", "-retries", "1", "-silent",
     ]
-    # OOB/blind detection (SSRF, RCE, XXE...) needs interactsh. It is ON by
-    # default now that the box can reach the oast servers; an interaction is
-    # strong, low-FP proof. Set NUCLEI_NO_INTERACTSH=1 to restore the old -ni
-    # behaviour (e.g. if egress to oast is ever blocked).
+    # OOB/blind detection (SSRF, RCE, XXE...) needs an interactsh collaborator.
+    # We self-host one at oob.pouya.xyz:8443 (see /etc/interactsh + systemd).
+    # Creds live in /opt/watch/config/oob.env (git-ignored). If the file or env
+    # vars are present, point nuclei at our server; otherwise fall back to the
+    # old behaviour. NUCLEI_NO_INTERACTSH=1 forces -ni.
     if env_flag("NUCLEI_NO_INTERACTSH"):
         argv.append("-ni")
+    else:
+        _load_oob_env()
+        srv = os.environ.get("OOB_SERVER")
+        tok = os.environ.get("OOB_TOKEN")
+        if srv and tok:
+            # default to https on 8443 (our self-hosted port)
+            if not srv.startswith(("http://", "https://")):
+                srv = f"https://{srv}:8443" if ":" not in srv else f"https://{srv}"
+            argv += ["-iserver", srv, "-itoken", tok]
     if os.path.exists(PUBLIC_CONFIG):
         argv += ["-config", PUBLIC_CONFIG]
     return argv + selector
+
+
+def _load_oob_env():
+    """Populate OOB_SERVER/OOB_TOKEN from /opt/watch/config/oob.env if set."""
+    if os.environ.get("OOB_SERVER") and os.environ.get("OOB_TOKEN"):
+        return
+    try:
+        with open("/opt/watch/config/oob.env") as fh:
+            for line in fh:
+                line = line.strip()
+                if "=" in line and not line.startswith("#"):
+                    k, v = line.split("=", 1)
+                    os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    except Exception:
+        pass
 
 
 def _group_key(http):

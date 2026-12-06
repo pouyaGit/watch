@@ -1,0 +1,32 @@
+id: oob-self-test-custom
+info:
+  name: OOB collaborator self-test (uses interactsh-url)
+  author: watch-recon
+  severity: info
+  description: >
+    Not a real vuln check — this probes the target with an interactsh URL in
+    a few headers and triggers a match whenever the CORRELATION id comes back
+    (via DNS or HTTP) to our self-hosted collaborator. Used to sanity-check
+    the plumbing: if this template "finds" a dns/http callback against a
+    canary target, OOB registration + polling work end-to-end.
+  tags: oob,interactsh,self-test
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/?url={{interactsh-url}}"
+    headers:
+      X-Forwarded-For: "{{interactsh-url}}"
+      Referer: "http://{{interactsh-url}}/"
+    matchers:
+      - type: word
+        part: interactsh_protocol
+        words:
+          - "dns"
+          - "http"
+        condition: or
+    extractors:
+      - type: kval
+        kval:
+          - interactsh-url
+          - interactsh_protocol
