@@ -90,6 +90,7 @@ class Http(Document):
     last_update  = DateTimeField(default=datetime.now())
     last_nuclei_run = DateTimeField()
     last_ffuf_run   = DateTimeField()
+    fresh_triaged_at = DateTimeField()   # set by the fresh-triage lane (be-first scan)
 
     meta = {
         'indexes': [
@@ -99,6 +100,7 @@ class Http(Document):
             {'fields': ['last_update']},
             {'fields': ['last_nuclei_run']},
             {'fields': ['last_ffuf_run']},
+            {'fields': ['fresh_triaged_at']},
         ]
     }
 

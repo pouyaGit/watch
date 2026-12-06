@@ -1,0 +1,7 @@
+# Watch "be-first on fresh surface" lanes (Option 1). cron picks this up live.
+MAILTO=""
+PATH=/opt/watch/venv/bin:/usr/local/go/bin:/root/go/bin:/usr/local/bin:/usr/bin:/bin
+# Fresh-triage: scan newly-appeared live hosts (panels + nuclei exposures) every 15 min.
+*/15 * * * * root cd /opt/watch && /opt/watch/venv/bin/python3 scripts/fresh_triage_run.py --max-minutes 12 >> /opt/watch/logs/fresh_triage.log 2>&1
+# Scope-watch: detect programs expanding scope, hourly at :17.
+17 * * * * root cd /opt/watch && /opt/watch/venv/bin/python3 scripts/scope_watch_run.py >> /opt/watch/logs/scope_watch.log 2>&1

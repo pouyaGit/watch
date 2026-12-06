@@ -35,6 +35,8 @@ EVENT_TYPES = {
     "new_parameter",
     "js_new_file",
     "js_changed",
+    "scope_added",
+    "panel_surface",
 }
 
 # Human-readable label + icon for each event type (UI badge text).
@@ -51,6 +53,8 @@ EVENT_LABELS = {
     "new_parameter":      ("New parameter", "🆕"),
     "js_new_file":        ("New JS file", "📜"),
     "js_changed":         ("JS changed", "📝"),
+    "scope_added":        ("Scope added", "🆕"),
+    "panel_surface":      ("New panel", "👀"),
 }
 
 
