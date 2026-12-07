@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% set title = "OOB — blind lanes" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--orange);">OOB lanes — blind-XSS · SSRF · LFI</h1>
+<div class="muted" style="margin-bottom:12px;">
+  Payloads with interactsh correlation ids (and cloud-metadata / LFI markers)
+  planted across in-scope surfaces. A plant is silent until the target's server
+  (or an admin's browser) actually fetches our collaborator / echoes the
+  marker — then a Finding is emitted here and alerts fire on Telegram.
+</div>
+
+<form method="get" action="/ui/oob" style="margin-bottom:14px;">
+  <select name="program" class="btn" onchange="this.form.submit()">
+    <option value="">all targets</option>
+    {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+</form>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ kpis.xss_plants }}</div><div class="l">Blind-XSS plants</div></div>
+  <div class="kpi"><div class="v">{{ kpis.ssrf_probes }}</div><div class="l">SSRF probes</div></div>
+  <div class="kpi"><div class="v">{{ kpis.lfi_probes }}</div><div class="l">LFI probes</div></div>
+  <div class="kpi"><div class="v">{{ kpis.findings_total }}</div><div class="l">OOB findings</div></div>
+</div>
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">🎯 OOB findings</h2>
+{% if findings %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr>
+    <th>Sev</th><th style="text-align:left;">Finding</th>
+    <th style="text-align:left;">Target</th>
+    <th style="text-align:left;">Where</th>
+    <th style="text-align:left;">Evidence</th>
+    <th>When</th>
+  </tr></thead>
+  <tbody>{% for f in findings %}<tr>
+    <td style="text-align:center;"><span class="tag {{ 'err' if f.severity in ['critical','high'] else '' }}">{{ f.severity }}</span></td>
+    <td><b>{{ f.name }}</b> <span class="muted" style="font-size:11px;">· {{ f.source }}</span></td>
+    <td class="muted"><code>{{ f.target }}</code></td>
+    <td class="muted">{{ f.extra.get('where','') }} {% if f.extra.get('variant') %}<span style="font-size:11px;">· {{ f.extra.variant }}</span>{% endif %}</td>
+    <td class="muted" style="font-size:12px;">
+      {% if f.extra.get('callback_from') %}from <code>{{ f.extra.callback_from }}</code> via {{ f.extra.protocol }}{% endif %}
+      {% if f.extra.get('markers_hit') %}<code>{{ (f.extra.markers_hit or [])|join(', ') }}</code>{% endif %}
+      {% if f.extra.get('provider') %} ☁ <b>{{ f.extra.provider }}</b>{% endif %}
+    </td>
+    <td class="muted" style="text-align:right;">{{ f.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No OOB findings yet — plants are dormant until the target or an admin triggers them.</div>{% endif %}
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">🪤 Blind-XSS plants (recent)</h2>
+{% if xss_rows %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Target</th><th style="text-align:left;">Where</th><th>Method</th><th>Status</th><th>When</th></tr></thead>
+  <tbody>{% for r in xss_rows %}<tr>
+    <td class="muted"><code>{{ r.target }}</code></td>
+    <td class="muted">{{ r.where }}</td>
+    <td style="text-align:center;">{{ r.method }}</td>
+    <td style="text-align:center;">{{ r.status }}</td>
+    <td class="muted" style="text-align:right;">{{ r.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No recent blind-XSS plants.</div>{% endif %}
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">🎣 SSRF probes (recent)</h2>
+{% if ssrf_rows %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Target</th><th style="text-align:left;">Where</th><th style="text-align:left;">Variant</th><th>Method</th><th>Status</th><th>When</th></tr></thead>
+  <tbody>{% for r in ssrf_rows %}<tr>
+    <td class="muted"><code>{{ r.target }}</code></td>
+    <td class="muted">{{ r.where }}</td>
+    <td class="muted">{{ r.variant }}</td>
+    <td style="text-align:center;">{{ r.method }}</td>
+    <td style="text-align:center;">{{ r.status }}</td>
+    <td class="muted" style="text-align:right;">{{ r.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No recent SSRF probes.</div>{% endif %}
+
+<h2 style="color:var(--blue);margin:20px 0 6px;">📂 LFI probes (recent)</h2>
+{% if lfi_rows %}
+<table class="tbl" style="width:100%;border-collapse:collapse;">
+  <thead><tr><th style="text-align:left;">Target</th><th style="text-align:left;">Where</th><th style="text-align:left;">Variant</th><th style="text-align:left;">File</th><th>Hit</th><th>Status</th><th>When</th></tr></thead>
+  <tbody>{% for r in lfi_rows %}<tr>
+    <td class="muted"><code>{{ r.target }}</code></td>
+    <td class="muted">{{ r.where }}</td>
+    <td class="muted">{{ r.variant }}</td>
+    <td class="muted">{{ r.file }}</td>
+    <td style="text-align:center;">{% if r.hit %}🎯{% else %}·{% endif %}</td>
+    <td style="text-align:center;">{{ r.status }}</td>
+    <td class="muted" style="text-align:right;">{{ r.ago }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="muted">No recent LFI probes.</div>{% endif %}
+{% endblock %}
