@@ -35,9 +35,11 @@ from utils.recon import alert, log  # noqa: E402
 
 try:
     from scripts.blind_xss_plant_run import BlindXssPlant  # noqa: E402
+    from scripts.ssrf_probe_run import SsrfProbe  # noqa: E402
 except Exception:
     sys.path.insert(0, "/opt/watch/scripts")
     from blind_xss_plant_run import BlindXssPlant  # noqa: E402
+    from ssrf_probe_run import SsrfProbe  # noqa: E402
 
 
 DEFAULT_SESSION = "/opt/watch/logs/oob/poll.session"
@@ -114,25 +116,47 @@ def _process(line):
     remote = obj.get("remote-address") or ""
     if not cid:
         return False
+    # Blind-XSS?
     plant = BlindXssPlant.objects(cid=cid).first()
-    if not plant:
-        return False
-    is_new = upsert_finding({
-        "program_name": plant.program_name,
-        "target": plant.target,
-        "source": "xss-blind",
-        "name": "blind-xss",
-        "severity": "high",
-        "matched": f"{plant.host}|{plant.where or ''}",
-        "extra": {"cid": cid, "protocol": proto, "where": plant.where or "",
-                  "method": plant.method or "", "callback_from": remote,
-                  "planted_at": plant.planted_at.isoformat() if plant.planted_at else None,
-                  "note": f"callback via {proto} from {remote}"},
-    })
-    if is_new:
-        alert(f"[xss-blind] HIGH blind-XSS CALLBACK · {plant.where} · "
-              f"{plant.target} (from {remote} via {proto})")
-    return True
+    if plant:
+        is_new = upsert_finding({
+            "program_name": plant.program_name,
+            "target": plant.target,
+            "source": "xss-blind",
+            "name": "blind-xss",
+            "severity": "high",
+            "matched": f"{plant.host}|{plant.where or ''}",
+            "extra": {"cid": cid, "protocol": proto, "where": plant.where or "",
+                      "method": plant.method or "", "callback_from": remote,
+                      "planted_at": plant.planted_at.isoformat() if plant.planted_at else None,
+                      "note": f"callback via {proto} from {remote}"},
+        })
+        if is_new:
+            alert(f"[xss-blind] HIGH blind-XSS CALLBACK · {plant.where} · "
+                  f"{plant.target} (from {remote} via {proto})")
+        return True
+    # SSRF?
+    probe = SsrfProbe.objects(cid=cid).first()
+    if probe:
+        is_new = upsert_finding({
+            "program_name": probe.program_name,
+            "target": probe.target,
+            "source": "ssrf",
+            "name": "blind-ssrf",
+            "severity": "high",
+            "matched": f"{probe.host}|{probe.where or ''}|{probe.variant or ''}",
+            "extra": {"cid": cid, "protocol": proto, "where": probe.where or "",
+                      "variant": probe.variant or "", "method": probe.method or "",
+                      "callback_from": remote,
+                      "planted_at": probe.planted_at.isoformat() if probe.planted_at else None,
+                      "note": f"server-side fetch via {proto} from {remote}; "
+                              f"payload shape: {probe.variant}"},
+        })
+        if is_new:
+            alert(f"[ssrf] HIGH blind-SSRF CALLBACK · {probe.where} ({probe.variant}) · "
+                  f"{probe.target} (from {remote} via {proto})")
+        return True
+    return False
 
 
 def _load_ckpt(p):
