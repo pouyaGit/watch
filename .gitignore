@@ -123,3 +123,9 @@ labs/
 # Hunt findings about real targets — NEVER publish to a public repo
 reports/
 /venv
+
+# OOB collaborator unit (keep the private OOB domain off the public repo)
+/systemd/interactsh-server.service
+
+# OOB poller unit (leaks the private OOB domain if committed)
+/systemd/watch-oob-poll.service
