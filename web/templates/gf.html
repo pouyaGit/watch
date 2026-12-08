@@ -80,7 +80,9 @@
 
 <script>
 (function () {
-  // client-side row filter
+  var PAT = {{ pattern_texts|tojson }};
+
+  // client-side row filter (search bar)
   var search = document.getElementById("gf-search");
   var table = document.getElementById("gf-table");
   var countEl = document.getElementById("gf-count");
@@ -89,7 +91,7 @@
     var needle = search.value.toLowerCase();
     var rows = table.querySelectorAll("tr"), shown = 0;
     rows.forEach(function (row, i) {
-      if (i === 0 || row.querySelector("th")) return; // header
+      if (i === 0 || row.querySelector("th")) return;
       var hit = row.textContent.toLowerCase().indexOf(needle) !== -1;
       row.style.display = hit ? "" : "none";
       if (hit) shown++;
@@ -98,40 +100,41 @@
   }
   if (search) search.addEventListener("input", applyFilter);
 
-  // pattern editor
+  // pattern editor (view = instant from embedded PAT, no fetch)
   var sel = document.getElementById("pat-select");
   var txt = document.getElementById("pat-text");
   var nameNew = document.getElementById("pat-new");
   var msg = document.getElementById("pat-msg");
   function setMsg(t, err) { msg.textContent = t; msg.style.color = err ? "var(--red)" : "var(--green)"; }
-  if (sel) sel.addEventListener("change", function () {
-    if (!sel.value) { txt.value = ""; return; }
-    fetch("/api/gf/pattern/" + encodeURIComponent(sel.value))
-      .then(function (r) { return r.json(); })
-      .then(function (d) { txt.value = d.text || ""; nameNew.value = ""; setMsg(""); })
-      .catch(function () { setMsg("load failed", true); });
-  });
+  function loadPattern(name) { txt.value = (name && PAT[name] != null) ? PAT[name] : ""; }
+  if (sel) {
+    sel.addEventListener("change", function () { nameNew.value = ""; loadPattern(sel.value); setMsg(""); });
+    // auto-show the first pattern so content is visible immediately
+    if (sel.options.length > 1) { sel.selectedIndex = 1; loadPattern(sel.value); }
+  }
   var saveBtn = document.getElementById("pat-save");
   if (saveBtn) saveBtn.addEventListener("click", function () {
     var name = (nameNew.value.trim() || sel.value || "").trim();
     if (!name) { setMsg("pick or name a pattern", true); return; }
-    fetch("/api/gf/pattern/" + encodeURIComponent(name), { method: "POST", body: txt.value })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+    fetch("/api/gf/pattern/" + encodeURIComponent(name), {
+      method: "POST", body: txt.value, credentials: "same-origin"
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, s: r.status, d: d }; }); })
       .then(function (res) {
-        if (res.ok) { setMsg("saved " + name); setTimeout(function () { location.reload(); }, 600); }
-        else setMsg(res.d.error || "save failed", true);
+        if (res.ok) { setMsg("saved " + name); PAT[name] = txt.value; setTimeout(function () { location.reload(); }, 600); }
+        else setMsg((res.d.error || "save failed") + " (" + res.s + ")", true);
       })
-      .catch(function () { setMsg("save failed", true); });
+      .catch(function () { setMsg("save failed — are you still logged in?", true); });
   });
   var delBtn = document.getElementById("pat-delete");
   if (delBtn) delBtn.addEventListener("click", function () {
     var name = sel.value;
     if (!name) { setMsg("choose a pattern to delete", true); return; }
     if (!window.confirm("Delete pattern " + name + "?")) return;
-    fetch("/api/gf/pattern/" + encodeURIComponent(name) + "/delete", { method: "POST" })
+    fetch("/api/gf/pattern/" + encodeURIComponent(name) + "/delete", { method: "POST", credentials: "same-origin" })
       .then(function (r) { return r.json(); })
       .then(function () { location.reload(); })
-      .catch(function () { setMsg("delete failed", true); });
+      .catch(function () { setMsg("delete failed — are you still logged in?", true); });
   });
 })();
 </script>
