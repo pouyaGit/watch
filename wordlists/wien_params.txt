@@ -38,6 +38,7 @@ Hlayout
 ICD
 Id
 KARTE
+KURZBEZEICHNUNG
 Kategorie
 Last4Digits
 Layer2
@@ -552,7 +553,15 @@ tagfilter
 target
 terms1[0]
 terms1[1]
+terms2[1]
+terms4[0]
+terms4[1]
+terms4[2]
+terms4[3]
+terms4[4]
+terms4[5]
 terms5[8]
+terms7[1]
 test
 theme
 themeId

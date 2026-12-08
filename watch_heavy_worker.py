@@ -95,6 +95,8 @@ LANE_CMDS = {
     "xssblind": [VENV_PY, "scripts/blind_xss_plant_run.py", "--max-minutes"],
     "ssrf": [VENV_PY, "scripts/ssrf_probe_run.py", "--max-minutes"],
     "lfi": [VENV_PY, "scripts/lfi_probe_run.py", "--max-minutes"],
+    "bypass": [VENV_PY, "scripts/bypass403_run.py", "--max-minutes"],
+    "gf": [VENV_PY, "scripts/gf_scan_run.py", "--max-minutes"],
 }
 
 # lane name -> (regex on a log line, extractor returning the target)

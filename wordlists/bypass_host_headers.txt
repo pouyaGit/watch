@@ -1,0 +1,6 @@
+Host
+X-Forwarded-Host
+X-Host
+X-Forwarded-Server
+X-HTTP-Host-Override
+Forwarded

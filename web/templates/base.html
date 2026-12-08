@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title or "Watch" }} · Watch</title>
-<link rel="stylesheet" href="/static/css/app.css?v=3">
+<link rel="stylesheet" href="/static/css/app.css?v=4">
 </head>
 <body>
 <div class="shell">
@@ -16,22 +16,40 @@
     <input type="checkbox" id="navtoggle" class="navtoggle" hidden>
     <div class="navlinks">
       <a href="/" class="{{ 'active' if active == 'dashboard' }}">Dashboard</a>
+      <a href="/ui/findings" class="{{ 'active' if active == 'findings' }}">Findings</a>
       <a href="/ui/targets" class="{{ 'active' if active == 'targets' }}">Targets</a>
       <a href="/ui/search" class="{{ 'active' if active == 'search' }}">Search</a>
-      <a href="/ui/findings" class="{{ 'active' if active == 'findings' }}">Findings</a>
-      <a href="/ui/runs" class="{{ 'active' if active == 'runs' }}">Runs</a>
-      <a href="/ui/dns-bruteforce/status" class="{{ 'active' if active == 'dns' }}">DNS Bruteforce</a>
-      <a href="/ui/crawl/status" class="{{ 'active' if active == 'crawl' }}">Crawl</a>
-      <a href="/ui/x8/status" class="{{ 'active' if active == 'x8' }}">x8 Params</a>
-      <a href="/ui/surface" class="{{ 'active' if active == 'surface' }}">Fresh Surface</a>
-      <a href="/ui/oob" class="{{ 'active' if active == 'oob' }}">OOB lanes</a>
-      <a href="/ui/changes" class="{{ 'active' if active == 'changes' }}">Recent Changes</a>
-      <a href="/ui/js" class="{{ 'active' if active == 'js' }}">JS Monitor</a>
-      <a href="/ui/js-findings" class="{{ 'active' if active == 'jsfind' }}">JS Findings</a>
-      <a href="/ui/github" class="{{ 'active' if active == 'github' }}">GitHub Recon</a>
-      <a href="/ui/asn" class="{{ 'active' if active == 'asn' }}">ASN / Ranges</a>
-      <a href="/ui/content" class="{{ 'active' if active == 'content' }}">Content Discovery</a>
-      <a href="/ui/vault" class="{{ 'active' if active == 'vault' }}">Hermes Vault</a>
+
+      <details class="navgroup" {{ 'open' if active in ['dns','crawl','x8','content','asn','github','gf'] }}>
+        <summary>Recon</summary>
+        <a href="/ui/dns-bruteforce/status" class="{{ 'active' if active == 'dns' }}">DNS Bruteforce</a>
+        <a href="/ui/crawl/status" class="{{ 'active' if active == 'crawl' }}">Crawl</a>
+        <a href="/ui/content" class="{{ 'active' if active == 'content' }}">Content Discovery</a>
+        <a href="/ui/x8/status" class="{{ 'active' if active == 'x8' }}">x8 Params</a>
+        <a href="/ui/asn" class="{{ 'active' if active == 'asn' }}">ASN / Ranges</a>
+        <a href="/ui/github" class="{{ 'active' if active == 'github' }}">GitHub Recon</a>
+        <a href="/ui/gf" class="{{ 'active' if active == 'gf' }}">gf Patterns</a>
+      </details>
+
+      <details class="navgroup" {{ 'open' if active in ['surface','changes','oob'] }}>
+        <summary>Monitoring</summary>
+        <a href="/ui/surface" class="{{ 'active' if active == 'surface' }}">Fresh Surface</a>
+        <a href="/ui/changes" class="{{ 'active' if active == 'changes' }}">Recent Changes</a>
+        <a href="/ui/oob" class="{{ 'active' if active == 'oob' }}">OOB lanes</a>
+      </details>
+
+      <details class="navgroup" {{ 'open' if active in ['js','jsfind'] }}>
+        <summary>JavaScript</summary>
+        <a href="/ui/js" class="{{ 'active' if active == 'js' }}">JS Monitor</a>
+        <a href="/ui/js-findings" class="{{ 'active' if active == 'jsfind' }}">JS Findings</a>
+      </details>
+
+      <details class="navgroup" {{ 'open' if active in ['runs','vault'] }}>
+        <summary>Operations</summary>
+        <a href="/ui/runs" class="{{ 'active' if active == 'runs' }}">Runs</a>
+        <a href="/ui/vault" class="{{ 'active' if active == 'vault' }}">Hermes Vault</a>
+      </details>
+
       <a href="/logout" class="signout">Sign out</a>
     </div>
   </nav>
@@ -44,6 +62,6 @@
     {% block content %}{% endblock %}
   </div>
 </div>
-<script src="/static/js/app.js" defer></script>
+<script src="/static/js/app.js?v=2" defer></script>
 </body>
 </html>

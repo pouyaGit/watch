@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% set title = "gf Patterns" %}
+{% block content %}
+<h1 style="margin:0 0 6px;color:var(--blue);">gf Patterns</h1>
+<div class="muted" style="margin-bottom:12px;">
+  <a href="https://github.com/1ndianl33t/Gf-Patterns" target="_blank" rel="noopener">gf</a>
+  grep-patterns run over collected <b>URLs</b> (the full URL with its query string, from the
+  <code>Urls</code> corpus) to surface candidate URLs by bug class. <b>{{ count }}</b> match{{ '' if count == 1 else 'es' }} shown.
+</div>
+
+{% if ok %}<div class="flash ok">{{ ok }}</div>{% endif %}
+{% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+  <form method="get" action="/ui/gf" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn">
+      <option value="">all targets</option>
+      {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <input type="hidden" name="pattern" value="{{ selected_pattern }}">
+    <button class="btn" type="submit">Filter</button>
+  </form>
+  <form method="post" action="/ui/gf/scan" style="display:flex;gap:6px;align-items:center;">
+    <select name="program" class="btn">
+      <option value="">all targets</option>
+      {% for p in programs %}<option value="{{ p }}" {% if selected_program == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+    <button class="btn primary" type="submit">Scan now</button>
+  </form>
+</div>
+
+<!-- pattern filter pills -->
+<div class="tabs" style="margin:8px 0;">
+  <a href="/ui/gf{% if selected_program %}?program={{ selected_program }}{% endif %}" class="{{ 'active' if not selected_pattern }}">all</a>
+  {% for p in patterns %}
+    <a href="/ui/gf?pattern={{ p }}{% if selected_program %}&program={{ selected_program }}{% endif %}"
+       class="{{ 'active' if selected_pattern == p }}">{{ p }} <span class="badge-sm">{{ counts.get(p, 0) }}</span></a>
+  {% endfor %}
+</div>
+
+<!-- client-side search bar over loaded rows -->
+<div class="filter-row">
+  <input type="search" id="gf-search" placeholder="filter shown rows: pattern, url, host…"
+         style="flex:1;max-width:520px;padding:8px 10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;">
+  <span class="muted" id="gf-count"></span>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="data" id="gf-table">
+  <tr><th data-sort>Pattern</th><th data-sort>Program</th><th data-sort>Host</th><th data-sort>URL</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><span class="badge-sm">{{ r.pattern }}</span></td>
+    <td>{{ r.program }}</td>
+    <td class="mono">{{ r.subdomain }}</td>
+    <td class="mono"><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.url }}</a><span class="copy" data-copy="{{ r.url }}">copy</span></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<div class="muted">No matches yet. Pick a program and click <b>Scan now</b> (gf runs over collected URLs in the background).</div>
+{% endif %}
+
+<!-- pattern editor -->
+<h2 style="margin:22px 0 6px;color:var(--orange);">Patterns</h2>
+<div class="muted" style="margin-bottom:8px;">View / edit the gf pattern files. Format: <code>{"flags":"-iE","patterns":["url=","redirect="]}</code>. Saved files are used by the next scan and the <code>gf</code> CLI.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+  <select id="pat-select" class="btn">
+    <option value="">choose a pattern…</option>
+    {% for p in patterns %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+  </select>
+  <input type="text" id="pat-new" placeholder="new pattern name" style="padding:7px 10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;">
+  <button class="btn" id="pat-save" type="button">Save</button>
+  <button class="btn danger" id="pat-delete" type="button">Delete</button>
+  <span class="muted" id="pat-msg"></span>
+</div>
+<textarea id="pat-text" spellcheck="false" style="width:100%;min-height:220px;background:#0d1117;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:13px;"></textarea>
+
+<script>
+(function () {
+  // client-side row filter
+  var search = document.getElementById("gf-search");
+  var table = document.getElementById("gf-table");
+  var countEl = document.getElementById("gf-count");
+  function applyFilter() {
+    if (!table) return;
+    var needle = search.value.toLowerCase();
+    var rows = table.querySelectorAll("tr"), shown = 0;
+    rows.forEach(function (row, i) {
+      if (i === 0 || row.querySelector("th")) return; // header
+      var hit = row.textContent.toLowerCase().indexOf(needle) !== -1;
+      row.style.display = hit ? "" : "none";
+      if (hit) shown++;
+    });
+    countEl.textContent = needle ? (shown + " shown") : "";
+  }
+  if (search) search.addEventListener("input", applyFilter);
+
+  // pattern editor
+  var sel = document.getElementById("pat-select");
+  var txt = document.getElementById("pat-text");
+  var nameNew = document.getElementById("pat-new");
+  var msg = document.getElementById("pat-msg");
+  function setMsg(t, err) { msg.textContent = t; msg.style.color = err ? "var(--red)" : "var(--green)"; }
+  if (sel) sel.addEventListener("change", function () {
+    if (!sel.value) { txt.value = ""; return; }
+    fetch("/api/gf/pattern/" + encodeURIComponent(sel.value))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { txt.value = d.text || ""; nameNew.value = ""; setMsg(""); })
+      .catch(function () { setMsg("load failed", true); });
+  });
+  var saveBtn = document.getElementById("pat-save");
+  if (saveBtn) saveBtn.addEventListener("click", function () {
+    var name = (nameNew.value.trim() || sel.value || "").trim();
+    if (!name) { setMsg("pick or name a pattern", true); return; }
+    fetch("/api/gf/pattern/" + encodeURIComponent(name), { method: "POST", body: txt.value })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (res.ok) { setMsg("saved " + name); setTimeout(function () { location.reload(); }, 600); }
+        else setMsg(res.d.error || "save failed", true);
+      })
+      .catch(function () { setMsg("save failed", true); });
+  });
+  var delBtn = document.getElementById("pat-delete");
+  if (delBtn) delBtn.addEventListener("click", function () {
+    var name = sel.value;
+    if (!name) { setMsg("choose a pattern to delete", true); return; }
+    if (!window.confirm("Delete pattern " + name + "?")) return;
+    fetch("/api/gf/pattern/" + encodeURIComponent(name) + "/delete", { method: "POST" })
+      .then(function (r) { return r.json(); })
+      .then(function () { location.reload(); })
+      .catch(function () { setMsg("delete failed", true); });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+X-Original-URL
+X-Rewrite-URL
+X-Override-URL
+X-Original-Url
+Request-Uri

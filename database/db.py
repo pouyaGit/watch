@@ -90,6 +90,7 @@ class Http(Document):
     last_update  = DateTimeField(default=datetime.now())
     last_nuclei_run = DateTimeField()
     last_ffuf_run   = DateTimeField()
+    last_bypass_run = DateTimeField()    # set by the 403/404 bypass lane
     fresh_triaged_at = DateTimeField()   # set by the fresh-triage lane (be-first scan)
 
     meta = {
@@ -100,6 +101,7 @@ class Http(Document):
             {'fields': ['last_update']},
             {'fields': ['last_nuclei_run']},
             {'fields': ['last_ffuf_run']},
+            {'fields': ['last_bypass_run']},
             {'fields': ['fresh_triaged_at']},
         ]
     }
@@ -134,6 +136,7 @@ class Urls(Document):
     created_date = DateTimeField(default=datetime.now())
     last_update  = DateTimeField(default=datetime.now())
     secret_scanned_at = DateTimeField()
+    gf_scanned_at = DateTimeField()
 
     meta = {
         'indexes': [
@@ -141,6 +144,7 @@ class Urls(Document):
             {'fields': ['program_name', 'path']},
             {'fields': ['program_name', '-created_date']},
             {'fields': ['last_update']},
+            {'fields': ['gf_scanned_at']},
         ]
     }
 

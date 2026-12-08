@@ -1,0 +1,1 @@
+{"flags":"-iE","patterns":["api_key=","apikey=","api-key=","access_token=","auth_token=","id_token=","client_secret=","secret=","token=","key=","password=","passwd=","signature=","sig=","sas=","x-amz-signature=","AWSAccessKeyId="]}

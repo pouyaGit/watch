@@ -115,6 +115,27 @@
   document.querySelectorAll("table.data").forEach(function (table) {
     var body = table.tBodies[0];
     if (!body) return;
+    // Mobile stacked-card support: find the header row (cells are TH), tag it,
+    // and copy its labels onto every data cell as data-label.
+    var headRow = null;
+    Array.prototype.some.call(table.rows, function (r) {
+      if (r.cells.length && r.cells[0].tagName === "TH") { headRow = r; return true; }
+      return false;
+    });
+    if (headRow) {
+      headRow.classList.add("datahead");
+      var labels = Array.prototype.map.call(headRow.cells, function (c) {
+        return c.textContent.trim();
+      });
+      Array.prototype.forEach.call(table.rows, function (row) {
+        if (row === headRow) return;
+        Array.prototype.forEach.call(row.cells, function (cell, i) {
+          if (cell.tagName === "TD" && labels[i] && !cell.hasAttribute("data-label")) {
+            cell.setAttribute("data-label", labels[i]);
+          }
+        });
+      });
+    }
     table.querySelectorAll("th[data-sort]").forEach(function (th, idx) {
       th.addEventListener("click", function () {
         var asc = th.getAttribute("data-dir") !== "asc";
