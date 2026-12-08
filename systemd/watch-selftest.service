@@ -1,0 +1,13 @@
+# /etc/systemd/system/watch-selftest.service
+[Unit]
+Description=Watch daily self-test (all features) with Telegram report
+After=network-online.target watch-api.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/watch
+# /root/go/bin is on PATH so the gf binary check can run.
+Environment="PATH=/opt/watch/venv/bin:/usr/local/go/bin:/root/go/bin:/usr/local/bin:/usr/bin:/bin"
+# To get a Telegram message ONLY when something fails, set WATCH_SELFTEST_QUIET_OK=1
+ExecStart=/opt/watch/venv/bin/python3 /opt/watch/scripts/watch_selftest.py

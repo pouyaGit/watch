@@ -1,0 +1,11 @@
+# /etc/systemd/system/watch-selftest.timer
+[Unit]
+Description=Run the Watch daily self-test every 24h
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
